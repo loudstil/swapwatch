@@ -1,0 +1,26 @@
+swapwatch   web-01   every 2s
+────────────────────────────────────────────────────────────────────────────────────────────────────
+3.0 GB of 8.0 GB swap used                                                                    38% OK
+██████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+in 171 KB/s   out 683 KB/s   pressure n/a
+Likely cause: java (2211), memory +340 MB in 1 min
+/dev/dm-1 (partition) 3.0 GB of 8.0 GB
+────────────────────────────────────────────────────────────────────────────────────────────────────
+by process · sorted by swap · change over 1 min
+PROCESS                                                 PID USER            SWAP    CHANGE       RAM
+java                                                   2211 app           1.5 GB    +40 MB    3.5 GB
+postgres                                                981 postgres      600 MB         0    1.1 GB
+nginx                                                  3301 nginx          12 MB         0     38 MB
+tmux: server                                           5200 dan             4 MB         0      8 MB
+
+
+
+
+
+
+
+
+
+
+Shared / unattributed                                                     879 MB
+↑↓ select   enter details   s sort   g group   / filter   space pause   q quit

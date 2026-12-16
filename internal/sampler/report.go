@@ -123,6 +123,12 @@ type Row struct {
 	// shared memory.
 	KernelSwap     *uint64 `json:"kernel_swap_bytes,omitempty"`
 	KernelSwapPeak *uint64 `json:"kernel_swap_peak_bytes,omitempty"`
+
+	// ID is stable across samples for the same process, service or user,
+	// so a screen can keep its selection. Members are the processes in the
+	// row, sorted by PID. Neither is part of the JSON schema.
+	ID      string `json:"-"`
+	Members []Key  `json:"-"`
 }
 
 // Build compares prev with cur and produces a report.
@@ -272,7 +278,7 @@ func rows(prev, cur Snapshot, o Options) []Row {
 		}
 		a := groups[key]
 		if a == nil {
-			a = &acc{row: Row{Name: name}, uids: map[uint32]bool{}, cg: p.Cgroup}
+			a = &acc{row: Row{Name: name, ID: o.Group + ":" + key}, uids: map[uint32]bool{}, cg: p.Cgroup}
 			groups[key] = a
 		}
 		before := prev.Procs[k]
@@ -282,6 +288,7 @@ func rows(prev, cur Snapshot, o Options) []Row {
 		a.row.SwapChange += int64(p.Swap) - int64(before.Swap)
 		a.row.RAMChange += int64(p.RSS) - int64(before.RSS)
 		a.uids[p.UID] = true
+		a.row.Members = append(a.row.Members, k)
 		if o.Group == GroupProcess {
 			a.row.PID = p.PID
 		}
@@ -304,6 +311,8 @@ func rows(prev, cur Snapshot, o Options) []Row {
 		if a.row.Swap == 0 && (a.row.KernelSwap == nil || *a.row.KernelSwap == 0) {
 			continue
 		}
+		m := a.row.Members
+		sort.Slice(m, func(i, j int) bool { return m[i].PID < m[j].PID })
 		out = append(out, a.row)
 	}
 	sort.Slice(out, func(i, j int) bool {

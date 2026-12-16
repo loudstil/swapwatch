@@ -158,3 +158,55 @@ func parseKB(s string) uint64 {
 	n, _ := strconv.ParseUint(fields[0], 10, 64)
 	return n * 1024
 }
+
+// Cmdline reads /proc/PID/cmdline with its NUL separators turned into
+// spaces. Kernel threads have an empty command line.
+func (f FS) Cmdline(pid int) (string, error) {
+	s, err := readProcFile(f.Path("proc", strconv.Itoa(pid), "cmdline"))
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(strings.ReplaceAll(s, "\x00", " ")), nil
+}
+
+// SmapsRollup holds detailed memory figures for one process, in bytes.
+// Unlike VmSwap, SwapPSS splits shared swapped pages between the processes
+// that share them.
+type SmapsRollup struct {
+	RSS     uint64
+	PSS     uint64
+	Swap    uint64
+	SwapPSS uint64
+}
+
+// SmapsRollup reads /proc/PID/smaps_rollup. It is slower than status and
+// needs ptrace access (root, or the process's own user), so swapwatch reads
+// it only for the process a person selects.
+func (f FS) SmapsRollup(pid int) (SmapsRollup, error) {
+	var r SmapsRollup
+	s, err := readProcFile(f.Path("proc", strconv.Itoa(pid), "smaps_rollup"))
+	if err != nil {
+		return r, err
+	}
+	seen := false
+	for _, line := range strings.Split(s, "\n") {
+		key, val, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		switch key {
+		case "Rss":
+			r.RSS, seen = parseKB(val), true
+		case "Pss":
+			r.PSS = parseKB(val)
+		case "Swap":
+			r.Swap = parseKB(val)
+		case "SwapPss":
+			r.SwapPSS = parseKB(val)
+		}
+	}
+	if !seen {
+		return r, fmt.Errorf("pid %d: smaps_rollup has no Rss line", pid)
+	}
+	return r, nil
+}

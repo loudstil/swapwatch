@@ -1,0 +1,32 @@
+swapwatch   web-01   every 2s
+────────────────────────────────────────────────────────────────────────────────────────────────────
+4.0 GB of 8.0 GB swap used                                                                  50% WARN
+██████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+in 171 KB/s   out 683 KB/s   pressure 3.4%
+WARN: swap above 50%
+Likely cause: java (2211), memory +340 MB in 1 min
+/dev/dm-1 (partition) 4.0 GB of 8.0 GB
+────────────────────────────────────────────────────────────────────────────────────────────────────
+postgresql.service (2 processes)
+PID                 981, 982
+User                postgres
+Service             postgresql.service
+
+Swap                900 MB
+RAM                 1.3 GB
+Change over 1 min   swap 0, RAM 0
+Share of used swap  22%
+Kernel cgroup swap  900 MB, peak 1.0 GB
+
+
+
+
+
+
+
+
+
+
+
+
+esc back   space pause   q quit

@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/loudstil/swapwatch/internal/ui"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
@@ -42,7 +45,8 @@ func TestArgs(t *testing.T) {
 		wantErr  string
 	}{
 		{"version", []string{"--version"}, 0, "swapwatch 0.1.0\n", ""},
-		{"no args", nil, 1, "", "live screen is not built yet"},
+		{"screen needs a terminal", nil, 1, "", "needs a terminal; use --once"},
+		{"json without once", []string{"--json"}, 1, "", "--json needs --once"},
 		{"bad group", []string{"--once", "--group", "x"}, 1, "", "--group must be process, service or user"},
 		{"tiny interval", []string{"--once", "--interval", "1ms"}, 1, "", "--interval must be between"},
 		{"huge interval", []string{"--once", "--interval", "2m"}, 1, "", "--interval must be between"},
@@ -129,17 +133,6 @@ func TestGolden(t *testing.T) {
 	}
 }
 
-func TestSize(t *testing.T) {
-	for in, want := range map[uint64]string{0: "0", 512: "512 B", 22 << 10: "22 KB", 355 << 20: "355 MB", 1 << 30: "1.0 GB", 4398046511: "4.1 GB"} {
-		if got := size(in); got != want {
-			t.Errorf("size(%d) = %q, want %q", in, got, want)
-		}
-	}
-	if got := change(-5 << 20); got != "-5 MB" {
-		t.Errorf("change = %q", got)
-	}
-}
-
 type brokenWriter struct{}
 
 func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("broken pipe") }
@@ -153,5 +146,30 @@ func TestWriteFailureExits1(t *testing.T) {
 		if code := run(args, brokenWriter{}, &errOut); code != 1 || !strings.Contains(errOut.String(), "broken pipe") {
 			t.Errorf("%v: exit %d, stderr %q", args, code, errOut.String())
 		}
+	}
+}
+
+// The screen starts when stdout is a terminal, with the group and refresh
+// from the flags.
+func TestScreenStarts(t *testing.T) {
+	fake(t, 1000)
+	oldRun, oldTerm := runScreen, isTerminal
+	t.Cleanup(func() { runScreen, isTerminal = oldRun, oldTerm })
+	isTerminal = func(io.Writer) bool { return true }
+	var got ui.Config
+	runScreen = func(c ui.Config) error { got = c; return nil }
+
+	var out, errOut bytes.Buffer
+	code := run([]string{"--root", filepath.Join(fixtures, "rhel9"), "--group", "service", "--interval", "5s"}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	if got.Options.Group != "service" || got.Refresh != 5*time.Second || got.Host != "web-01" || got.Options.Users[1001] != "app" {
+		t.Errorf("config: %+v", got)
+	}
+
+	errOut.Reset()
+	if code := run([]string{"--root", "/nonexistent"}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "Linux only") {
+		t.Errorf("not linux: exit %d, %q", code, errOut.String())
 	}
 }

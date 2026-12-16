@@ -183,3 +183,27 @@ func TestUnescapeOctal(t *testing.T) {
 		t.Errorf("truncated escape: got %q", got)
 	}
 }
+
+func TestCmdline(t *testing.T) {
+	f := fixture("rhel9")
+	if got, err := f.Cmdline(982); err != nil || got != "postgres: checkpointer" {
+		t.Errorf("982: %q, %v", got, err)
+	}
+	if got, err := f.Cmdline(2211); err != nil || got != "java -Xmx4g -jar /opt/orders/orders.jar" {
+		t.Errorf("2211: %q, %v", got, err)
+	}
+	if got, err := f.Cmdline(2); err != nil || got != "" {
+		t.Errorf("kernel thread: %q, %v", got, err)
+	}
+}
+
+func TestSmapsRollup(t *testing.T) {
+	r, err := fixture("rhel9").SmapsRollup(2211)
+	want := SmapsRollup{RSS: 3355443 * kb, PSS: (3355443 - 2000) * kb, Swap: 1992294 * kb, SwapPSS: 1990000 * kb}
+	if err != nil || r != want {
+		t.Errorf("got %+v, %v", r, err)
+	}
+	if _, err := fixture("rhel9").SmapsRollup(981); !errors.Is(err, ErrGone) {
+		t.Errorf("no smaps_rollup file: got %v, want ErrGone", err)
+	}
+}

@@ -3,18 +3,31 @@
 A single Go binary that shows how much swap Linux is using, which processes
 hold it, and when it peaked. Targets RHEL 8 and 9. Read-only.
 
-Status: **step 1, collector.** `--once` works, as text or JSON. The live
-screen, graph, recorder and settings are not built yet. The plan is in
+Status: **step 2, live screen.** The screen and `--once` (text or JSON) work.
+The graph and peaks, recorder and settings are not built yet. The plan is in
 [docs/swapwatch blueprint.md](docs/swapwatch%20blueprint.md).
 
 ## Use
 
 ```sh
+swapwatch                             # live screen, refreshed every 2 s
 swapwatch --once                      # text report, sampled over 2 s
 swapwatch --once --group service      # or: process (default), user
 swapwatch --once --json               # for scripts; "schema": 1
 swapwatch --once --interval 5s        # 100ms to 1m
 ```
+
+| Key | On the screen |
+| --- | --- |
+| `↑` `↓` `PgUp` `PgDn` `Home` `End` | Move the selection |
+| `Enter` | Details: command, detailed swap from `smaps_rollup`; `Esc` goes back |
+| `s` | Sort by swap, change over the last minute, or RAM |
+| `g` | Group by process, service or user |
+| `/` | Filter by name, user or PID; `Esc` clears |
+| `Space` / `q` | Pause / quit |
+
+Processes holding under 1 MB are hidden until the settings screen lets you
+change that.
 
 Root is not required. Without it, a `/proc` mounted with `hidepid` shows only
 your own processes, and the report says "Partial view".
@@ -29,12 +42,13 @@ your own processes, and the report says "Partial view".
 | `internal/peak` | Session, 24-hour and 7-day peaks |
 | `internal/store` | SQLite history (recorder writes, screen reads) |
 | `internal/config` | `config.toml` |
-| `internal/ui` | Terminal screen |
+| `internal/ui` | Live screen (Bubble Tea v2, Lip Gloss v2) |
+| `internal/units` | Byte and time formatting shared by the screen and `--once` |
 | `testdata/fixtures` | Fake root filesystems: `rhel8`, `rhel9`, `noswap`, `zram`, `hidepid` |
 
 ## Develop
 
-Needs Go 1.24 or newer. Development works on macOS; the binary runs only on Linux.
+Needs Go 1.26 or newer (Bubble Tea v2 requires it). Development works on macOS; the binary runs only on Linux.
 
 ```sh
 make test     # unit tests and golden files against testdata/fixtures
@@ -49,5 +63,6 @@ Fixtures:
   `NAME.tar.gz`, which you then unpack under `testdata/fixtures/`. The capture
   contains process, user and service names, so review it before committing.
 
-After an intended change to the report, run `go test ./cmd/swapwatch -update`
-and review the diff of `cmd/swapwatch/testdata/*.golden`.
+After an intended change to the report or the screen, run
+`go test ./cmd/swapwatch ./internal/ui -update` and review the diff of the
+`testdata/*.golden` files.

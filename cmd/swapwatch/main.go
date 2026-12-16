@@ -11,8 +11,11 @@ import (
 	"os"
 	"time"
 
+	"github.com/charmbracelet/x/term"
+
 	"github.com/loudstil/swapwatch/internal/procfs"
 	"github.com/loudstil/swapwatch/internal/sampler"
+	"github.com/loudstil/swapwatch/internal/ui"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -25,7 +28,17 @@ var (
 	hostname = os.Hostname
 	geteuid  = os.Geteuid
 	pageSize = func() uint64 { return uint64(os.Getpagesize()) }
+
+	runScreen  = ui.Run
+	isTerminal = func(w io.Writer) bool {
+		f, ok := w.(*os.File)
+		return ok && term.IsTerminal(f.Fd())
+	}
 )
+
+// minSwap hides processes holding less than 1 MB on the screen, the
+// blueprint's min_swap default until the settings screen arrives.
+const minSwap = 1 << 20
 
 const (
 	minInterval = 100 * time.Millisecond
@@ -40,9 +53,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("swapwatch", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		_, _ = fmt.Fprint(stderr, `Usage: swapwatch --once [--json] [--group process|service|user] [--interval 2s]
+		_, _ = fmt.Fprint(stderr, `Usage: swapwatch [--group process|service|user] [--interval 2s]
+       swapwatch --once [--json] [--group ...] [--interval 2s]
 
-Reports how Linux swap is used and which processes hold it. Read-only.
+Shows how Linux swap is used and which processes hold it. Read-only.
+Without --once it opens a live screen; press q to quit.
 
 `)
 		fs.PrintDefaults()
@@ -50,7 +65,7 @@ Reports how Linux swap is used and which processes hold it. Read-only.
 	once := fs.Bool("once", false, "take one sample over --interval, print it and exit")
 	asJSON := fs.Bool("json", false, "with --once: print JSON (schema 1) instead of text")
 	group := fs.String("group", sampler.GroupProcess, "group rows by process, service or user")
-	interval := fs.Duration("interval", 2*time.Second, "time between the two readings used for rates (100ms to 1m)")
+	interval := fs.Duration("interval", 2*time.Second, "time between readings: the screen's refresh, or --once's sample (100ms to 1m)")
 	root := fs.String("root", "/", "read kernel files under this folder instead of / (for testing)")
 	showVersion := fs.Bool("version", false, "print the version and exit")
 
@@ -82,8 +97,11 @@ Reports how Linux swap is used and which processes hold it. Read-only.
 	if *interval < minInterval || *interval > maxInterval {
 		return fail("--interval must be between %v and %v, not %v", minInterval, maxInterval, *interval)
 	}
+	if *asJSON && !*once {
+		return fail("--json needs --once")
+	}
 	if !*once {
-		return fail("the live screen is not built yet; use --once (see --help)")
+		return screen(procfs.New(*root), *group, *interval, stdout, fail)
 	}
 
 	r, err := collect(procfs.New(*root), *group, *interval)
@@ -104,16 +122,46 @@ Reports how Linux swap is used and which processes hold it. Read-only.
 	return 0
 }
 
-func collect(f procfs.FS, group string, interval time.Duration) (sampler.Report, error) {
+// options are the report settings shared by --once and the screen.
+func options(f procfs.FS, group string) (sampler.Options, error) {
 	o := sampler.DefaultOptions()
 	o.Group = group
 	o.EUID = geteuid()
 	o.PageSize = pageSize()
 	users, err := f.Users()
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return sampler.Report{}, err
+		return o, err
 	}
 	o.Users = users
+	return o, nil
+}
+
+// screen opens the live screen after checking that it can work: output is
+// a terminal and the kernel files can be read.
+func screen(f procfs.FS, group string, refresh time.Duration, stdout io.Writer, fail func(string, ...any) int) int {
+	if !isTerminal(stdout) {
+		return fail("the live screen needs a terminal; use --once for scripts and pipes")
+	}
+	o, err := options(f, group)
+	if err != nil {
+		return fail("%v", err)
+	}
+	if _, err := sampler.Take(f, now()); err != nil {
+		return fail("%v (swapwatch runs on Linux only)", err)
+	}
+	host, _ := hostname()
+	cfg := ui.Config{FS: f, Host: host, Refresh: refresh, Options: o, MinSwap: minSwap}
+	if err := runScreen(cfg); err != nil {
+		return fail("%v", err)
+	}
+	return 0
+}
+
+func collect(f procfs.FS, group string, interval time.Duration) (sampler.Report, error) {
+	o, err := options(f, group)
+	if err != nil {
+		return sampler.Report{}, err
+	}
 
 	prev, err := sampler.Take(f, now())
 	if err != nil {

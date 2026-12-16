@@ -1,0 +1,20 @@
+swapwatch   web-01   every 2s
+────────────────────────────────────────────────────────────────────────────────────────────────────
+No swap is configured on this server.
+
+RAM 13.0 GB of 15.5 GB used
+Memory pressure 0.4%
+
+swapwatch keeps checking and switches to the full screen when swap is turned on.
+
+
+
+
+
+
+
+
+
+
+
+q quit

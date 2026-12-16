@@ -1,0 +1,3 @@
+12:memory:/user.slice/user-1000.slice/session-3.scope
+11:cpu,cpuacct:/user.slice/user-1000.slice/session-3.scope
+1:name=systemd:/user.slice/user-1000.slice/session-3.scope

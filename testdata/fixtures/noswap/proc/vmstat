@@ -1,0 +1,10 @@
+nr_free_pages 1048576
+nr_anon_pages 2457600
+nr_swapcached 25600
+pgpgin 8812344
+pgpgout 22113420
+pswpin 0
+pswpout 0
+pgfault 912334455
+pgmajfault 220133
+oom_kill 0

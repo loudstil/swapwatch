@@ -1,0 +1,33 @@
+Name:	postgres
+Umask:	0022
+State:	S (sleeping)
+Tgid:	982
+Ngid:	0
+Pid:	982
+PPid:	1
+TracerPid:	0
+Uid:	26	26	26	26
+Gid:	26	26	26	26
+FDSize:	64
+Groups:	
+VmPeak:	  614400 kB
+VmSize:	  512000 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	  307200 kB
+VmRSS:	  204800 kB
+RssAnon:	  184320 kB
+RssFile:	   20480 kB
+RssShmem:	       0 kB
+VmData:	  307200 kB
+VmStk:	     132 kB
+VmExe:	     200 kB
+VmLib:	    9000 kB
+VmPTE:	     400 kB
+VmSwap:	  102400 kB
+HugetlbPages:	       0 kB
+Threads:	4
+SigQ:	0/63000
+Cpus_allowed_list:	0-3
+voluntary_ctxt_switches:	1000
+nonvoluntary_ctxt_switches:	10

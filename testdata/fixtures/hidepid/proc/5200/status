@@ -1,0 +1,33 @@
+Name:	tmux: server
+Umask:	0022
+State:	S (sleeping)
+Tgid:	5200
+Ngid:	0
+Pid:	5200
+PPid:	1
+TracerPid:	0
+Uid:	1000	1000	1000	1000
+Gid:	1000	1000	1000	1000
+FDSize:	64
+Groups:	
+VmPeak:	   24576 kB
+VmSize:	   20480 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	   12288 kB
+VmRSS:	    8192 kB
+RssAnon:	    7372 kB
+RssFile:	     819 kB
+RssShmem:	       0 kB
+VmData:	   12288 kB
+VmStk:	     132 kB
+VmExe:	     200 kB
+VmLib:	    9000 kB
+VmPTE:	     400 kB
+VmSwap:	    4096 kB
+HugetlbPages:	       0 kB
+Threads:	4
+SigQ:	0/63000
+Cpus_allowed_list:	0-3
+voluntary_ctxt_switches:	1000
+nonvoluntary_ctxt_switches:	10

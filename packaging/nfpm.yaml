@@ -1,7 +1,8 @@
 # RPM for RHEL 8 and 9: built by "make rpm" for amd64 and arm64.
-# PKG_VERSION, PKG_PRERELEASE and GOARCH come from the Makefile.
+# PKG_VERSION, PKG_PRERELEASE and PKG_ARCH (amd64 or arm64) come from the
+# Makefile.
 name: swapwatch
-arch: ${GOARCH}
+arch: ${PKG_ARCH}
 platform: linux
 version: ${PKG_VERSION}
 prerelease: ${PKG_PRERELEASE}

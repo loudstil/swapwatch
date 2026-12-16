@@ -55,9 +55,13 @@ func (m Model) View() tea.View {
 	case m.tick.Status == sampler.StatusNone:
 		lines = m.noSwap()
 	case m.mode == modeDetail:
-		lines = append(m.top(), m.detailBody()...)
+		lines = append(m.detailTop(), m.detailBody()...)
+	case m.mode == modePeaks:
+		lines = append(m.titleBar(), m.peaksBody()...)
+	case m.mode == modePeak:
+		lines = append(m.titleBar(), m.peakBody()...)
 	default:
-		lines = append(m.top(), m.list()...)
+		lines = append(m.mainTop(), m.list()...)
 	}
 
 	foot := []string{}
@@ -91,9 +95,9 @@ func (m Model) titleBar() []string {
 	}
 }
 
-// top is the status block: title, meter, rates, reasons and the rule below.
-// Optional lines are dropped when the list would get too short.
-func (m Model) top() []string {
+// statusLines is the status block under the title: swap used, meter,
+// rates and any reasons. It is always shown.
+func (m Model) statusLines() []string {
 	r := m.tick
 	st := statusStyle(r.Status)
 
@@ -121,13 +125,10 @@ func (m Model) top() []string {
 	if r.PartialView {
 		lines = append(lines, stWarn.Render("Partial view: some processes are hidden or unreadable. Run as root to see them all."))
 	}
-	// Optional: dropped first on short terminals. The graph (step 3) will
-	// be dropped before it.
-	if d := devices(r.Devices); d != "" && m.height-len(lines)-1-m.listChrome() >= minListRows+1 {
-		lines = append(lines, stDim.Render(d))
-	}
-	return append(lines, stDim.Render(strings.Repeat("─", max(0, m.width))))
+	return lines
 }
+
+func (m Model) rule() string { return stDim.Render(strings.Repeat("─", max(0, m.width))) }
 
 func (m Model) meter(pct float64, st lipgloss.Style) string {
 	w := max(10, m.width)
@@ -164,14 +165,17 @@ func spread(left, right string, w int) string {
 // shared row.
 func (m Model) listChrome() int { return 3 }
 
+func (m Model) footLines() int {
+	if m.err != nil {
+		return 2
+	}
+	return 1
+}
+
 // listHeight is how many rows fit between the status block and the footer.
 func (m Model) listHeight() int {
-	foot := 1
-	if m.err != nil {
-		foot++
-	}
-	n := m.height - len(m.top()) - m.listChrome() - foot
-	return max(1, n)
+	l := m.layout()
+	return max(1, m.height-l.topLines-m.listChrome()-m.footLines())
 }
 
 type column struct {
@@ -196,13 +200,22 @@ func (m Model) columns() []column {
 	if m.group == sampler.GroupService && m.width >= 100 {
 		cols = append(cols, column{"KERNEL SWAP", 11}, column{"PEAK", 9})
 	}
+	fit(cols, m.width)
+	return cols
+}
+
+// fit gives the first column whatever width the others leave.
+func fit(cols []column, width int) {
 	used := len(cols) - 1
 	for _, c := range cols[1:] {
 		used += c.width
 	}
-	cols[0].width = max(8, m.width-used)
-	return cols
+	cols[0].width = max(8, width-used)
 }
+
+func trimRight(s string) string { return strings.TrimRight(s, " ") }
+
+func trunc(s string, n int) string { return ansi.Truncate(s, n, "~") }
 
 // cells formats one line; style, when set, colours one cell by title.
 func cells(cols []column, vals map[string]string, style map[string]lipgloss.Style) string {
@@ -275,7 +288,7 @@ func (m Model) list() []string {
 		label = "Hidden, shared, unattributed"
 	}
 	shared := cells(cols, map[string]string{cols[0].title: label, "SWAP": units.Size(m.window.UnattributedSwap)}, nil)
-	lines = append(lines, stDim.Render(strings.TrimRight(shared, " ")))
+	lines = append(lines, stDim.Render(trimRight(shared)))
 	return lines
 }
 
@@ -322,12 +335,16 @@ func (m Model) keyHelp() string {
 	case m.filtering:
 		return "type to filter   enter done   esc clear"
 	case m.mode == modeDetail:
-		return "esc back   space " + pauseWord(m.paused) + "   q quit"
+		return "esc back   +- zoom   space " + pauseWord(m.paused) + "   q quit"
+	case m.mode == modePeaks:
+		return "↑↓ select   enter open   esc back   q quit"
+	case m.mode == modePeak:
+		return "esc back   q quit"
 	}
-	if m.width < 80 {
-		return "↑↓ enter details  s sort  g group  / filter  q quit"
+	if m.width < 100 {
+		return "↑↓ enter s sort g group / filter +- zoom p peaks q quit"
 	}
-	return "↑↓ select   enter details   s sort   g group   / filter   space " + pauseWord(m.paused) + "   q quit"
+	return "↑↓ select   enter details   s sort   g group   / filter   +- zoom   p peaks   space " + pauseWord(m.paused) + "   q quit"
 }
 
 func pauseWord(paused bool) string {

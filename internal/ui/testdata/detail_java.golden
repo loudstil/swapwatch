@@ -5,7 +5,6 @@ swapwatch   web-01   every 2s
 in 171 KB/s   out 683 KB/s   pressure 3.4%
 WARN: swap above 50%
 Likely cause: java (2211), memory +340 MB in 1 min
-/dev/dm-1 (partition) 4.0 GB of 8.0 GB
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 java
 PID                 2211
@@ -20,13 +19,14 @@ Share of used swap  48%
 With shared memory  1.9 GB
 Proportional swap   1.9 GB
 
-Swap is VmSwap, which leaves out shared memory. "With shared memory" and
-"Proportional swap" come from smaps_rollup; the latter splits shared pages.
-
-
-
-
-
-
-
-esc back   space pause   q quit
+Swap of java, last 5 min                                                        peak 1.9 GB at 10:00
+2.4G│                                                                                               
+    │                                                                            ⠂                  
+1.6G│                                                                                               
+    │                                                                                               
+811M│                                                                                               
+    │                                                                                               
+   0└───────────────────────────────────────────────────────────────────────────────────────────────
+    09:56               09:57               09:58               09:59           10:00          10:01
+No data before 10:00: the recorder is not running.
+esc back   +- zoom   space pause   q quit

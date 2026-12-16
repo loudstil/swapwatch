@@ -13,6 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/loudstil/swapwatch/internal/peak"
 	"github.com/loudstil/swapwatch/internal/procfs"
 	"github.com/loudstil/swapwatch/internal/sampler"
 )
@@ -44,11 +45,26 @@ var (
 // changeWindow is how far back the CHANGE column and the likely cause look.
 const changeWindow = time.Minute
 
+// zooms are the graph spans, cycled with + and -.
+var zooms = []struct {
+	label string
+	span  time.Duration
+}{
+	{"5 min", 5 * time.Minute},
+	{"15 min", 15 * time.Minute},
+	{"1 hour", time.Hour},
+	{"6 hours", 6 * time.Hour},
+	{"24 hours", 24 * time.Hour},
+	{"7 days", 7 * 24 * time.Hour},
+}
+
 type mode int
 
 const (
-	modeMain mode = iota
-	modeDetail
+	modeMain   mode = iota
+	modeDetail      // one row: Enter
+	modePeaks       // peak list: p
+	modePeak        // one peak: Enter in the list
 )
 
 // Messages.
@@ -89,6 +105,14 @@ type Model struct {
 
 	mode   mode
 	detail detailState
+
+	// History for the graphs, kept for the whole session. Pointers, so the
+	// copies Bubble Tea makes of the model share them.
+	used    *peak.Series                 // swap used
+	procs   map[sampler.Key]*peak.Series // swap per process holding at least MinSwap
+	session *peak.Session
+	zoom    int // index into zooms
+	peakSel int // selection in the peak list
 }
 
 type detailState struct {
@@ -107,7 +131,12 @@ func New(cfg Config) Model {
 	if g == "" {
 		g = sampler.GroupProcess
 	}
-	return Model{cfg: cfg, group: g, sort: SortSwap, width: 100, height: 30}
+	return Model{
+		cfg: cfg, group: g, sort: SortSwap, width: 100, height: 30,
+		used:    &peak.Series{},
+		procs:   map[sampler.Key]*peak.Series{},
+		session: &peak.Session{},
+	}
 }
 
 // Run shows the screen until the user quits.
@@ -149,6 +178,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.err = msg.err
 		if msg.err == nil {
 			m.add(msg.snap)
+			m.record(msg.snap)
 			m.rebuild()
 		}
 		cmds := []tea.Cmd{m.next()}
@@ -179,6 +209,37 @@ func (m *Model) add(s sampler.Snapshot) {
 		i++
 	}
 	m.history = m.history[i:]
+}
+
+// record adds a sample to the graph history and, on a new high, saves the
+// peak with the processes behind it.
+func (m *Model) record(s sampler.Snapshot) {
+	if m.session.Start.IsZero() {
+		m.session.Start = s.Time
+	}
+	used := s.Mem.SwapUsed()
+	m.used.Add(s.Time, float64(used))
+	for k, p := range s.Procs {
+		ser := m.procs[k]
+		if ser == nil && p.Swap >= m.cfg.MinSwap && p.Swap > 0 {
+			ser = &peak.Series{}
+			m.procs[k] = ser
+		}
+		if ser != nil {
+			ser.Add(s.Time, float64(p.Swap))
+		}
+	}
+	for k := range m.procs {
+		if _, alive := s.Procs[k]; !alive {
+			delete(m.procs, k)
+		}
+	}
+
+	if s.Mem.SwapTotal > 0 && m.session.IsNewHigh(used) {
+		o := m.cfg.Options
+		o.Group = sampler.GroupProcess
+		m.session.Record(sampler.Build(m.history[0], s, o), m.cfg.Refresh)
+	}
 }
 
 func (m *Model) rebuild() {
@@ -306,9 +367,32 @@ func (m Model) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	if m.mode == modeDetail {
-		if s == "esc" || s == "backspace" || s == "left" || s == "h" {
+	back := s == "esc" || s == "backspace" || s == "left" || s == "h"
+	switch m.mode {
+	case modeDetail:
+		switch {
+		case back:
 			m.mode = modeMain
+		case s == "+" || s == "=" || s == "-":
+			m.zoomBy(s)
+		}
+		return m, nil
+	case modePeaks:
+		n := len(m.peakList())
+		switch {
+		case back:
+			m.mode = modeMain
+		case s == "up" || s == "k":
+			m.peakSel = max(0, m.peakSel-1)
+		case s == "down" || s == "j":
+			m.peakSel = min(n-1, m.peakSel+1)
+		case s == "enter" && n > 0:
+			m.mode = modePeak
+		}
+		return m, nil
+	case modePeak:
+		if back {
+			m.mode = modePeaks
 		}
 		return m, nil
 	}
@@ -336,6 +420,10 @@ func (m Model) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.rebuild()
 	case "/":
 		m.filtering = true
+	case "+", "=", "-":
+		m.zoomBy(s)
+	case "p":
+		m.mode, m.peakSel = modePeaks, 0
 	case "esc":
 		m.filter = ""
 		m.applyView()
@@ -347,6 +435,25 @@ func (m Model) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+// zoomBy moves to a shorter span for "+" (or "="), a longer one for "-".
+func (m *Model) zoomBy(key string) {
+	if key == "-" {
+		m.zoom = min(len(zooms)-1, m.zoom+1)
+	} else {
+		m.zoom = max(0, m.zoom-1)
+	}
+	m.scroll()
+}
+
+// peakList is what the peak view lists. Until the recorder exists, that is
+// the session peak alone.
+func (m Model) peakList() []*peak.Peak {
+	if m.session.Peak == nil {
+		return nil
+	}
+	return []*peak.Peak{m.session.Peak}
 }
 
 func (m *Model) move(d int) {

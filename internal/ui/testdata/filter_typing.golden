@@ -7,12 +7,12 @@ WARN: swap above 50%
 Likely cause: java (2211), memory +340 MB in 1 min
 /dev/dm-1 (partition) 4.0 GB of 8.0 GB
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+session peak 4.0 GB 10:00   24h needs recorder   7d needs recorder
+────────────────────────────────────────────────────────────────────────────────────────────────────
 by process · sorted by swap · change over 1 min   filter: post▏
 PROCESS                                                 PID USER            SWAP    CHANGE       RAM
 postgres                                                981 postgres      800 MB         0    1.1 GB
 postgres                                                982 postgres      100 MB         0    200 MB
-
-
 
 
 

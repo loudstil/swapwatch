@@ -3,8 +3,10 @@
 A single Go binary that shows how much swap Linux is using, which processes
 hold it, and when it peaked. Targets RHEL 8 and 9. Read-only.
 
-Status: **step 2, live screen.** The screen and `--once` (text or JSON) work.
-The graph and peaks, recorder and settings are not built yet. The plan is in
+Status: **step 3, graph and session peaks.** The screen, its graph and
+session peak, and `--once` (text or JSON) work. The recorder (24-hour and
+7-day history) and settings are not built yet, so history starts when the
+screen opens. The plan is in
 [docs/swapwatch blueprint.md](docs/swapwatch%20blueprint.md).
 
 ## Use
@@ -20,8 +22,10 @@ swapwatch --once --interval 5s        # 100ms to 1m
 | Key | On the screen |
 | --- | --- |
 | `↑` `↓` `PgUp` `PgDn` `Home` `End` | Move the selection |
-| `Enter` | Details: command, detailed swap from `smaps_rollup`; `Esc` goes back |
+| `Enter` | Details: command, detailed swap from `smaps_rollup`, its own graph; `Esc` goes back |
 | `s` | Sort by swap, change over the last minute, or RAM |
+| `+` `-` | Zoom the graph: 5 min, 15 min, 1 hour, 6 hours, 24 hours, 7 days |
+| `p` | Peaks: open one to see who held swap at that moment |
 | `g` | Group by process, service or user |
 | `/` | Filter by name, user or PID; `Esc` clears |
 | `Space` / `q` | Pause / quit |
@@ -39,7 +43,7 @@ your own processes, and the report says "Partial view".
 | `cmd/swapwatch` | Commands and flags |
 | `internal/procfs` | Reads kernel files under a configurable root |
 | `internal/sampler` | Rates, process changes, grouping, likely cause |
-| `internal/peak` | Session, 24-hour and 7-day peaks |
+| `internal/peak` | In-memory history (peak-preserving) and the session peak |
 | `internal/store` | SQLite history (recorder writes, screen reads) |
 | `internal/config` | `config.toml` |
 | `internal/ui` | Live screen (Bubble Tea v2, Lip Gloss v2) |

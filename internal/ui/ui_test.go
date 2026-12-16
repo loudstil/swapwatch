@@ -59,6 +59,33 @@ func grow(s sampler.Snapshot, swapMB, ramMB uint64) sampler.Snapshot {
 	return s
 }
 
+// run feeds n rhel9 samples 2 s apart starting at t0. java's swap and used swap
+// rise to a peak at sample n/2, 600 MB higher, then fall back.
+func run(t *testing.T, m Model, n int) Model {
+	t.Helper()
+	for i := 0; i < n; i++ {
+		s := take(t, "rhel9", t0.Add(time.Duration(i)*2*time.Second))
+		up := uint64(600 * (n/2 - abs(i-n/2)) / (n / 2))
+		for k, p := range s.Procs {
+			if p.PID == 2211 {
+				p.Swap += up * mb
+				s.Procs[k] = p
+			}
+		}
+		s.Mem.SwapFree -= up * mb
+		s.VM.PswpOut += uint64(i) * 2560
+		m = send(m, sampleMsg{snap: s})
+	}
+	return m
+}
+
+func abs(x int) int {
+	if x < 0 {
+		return -x
+	}
+	return x
+}
+
 // twoSamples feeds a sample at t0 and one a minute later with java grown.
 func twoSamples(t *testing.T, m Model, fixture string) Model {
 	m = send(m, sampleMsg{snap: take(t, fixture, t0)})
@@ -144,35 +171,39 @@ func TestGoldenScreens(t *testing.T) {
 		{"zram", func(t *testing.T) Model { return twoSamples(t, newModel(t, "zram", 100, 22), "zram") }},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			m := c.build(t)
-			got := screen(m)
-			lines := strings.Split(got, "\n")
-			if len(lines) != m.height {
-				t.Errorf("screen has %d lines, want %d", len(lines), m.height)
-			}
-			for i, l := range lines {
-				if w := ansi.StringWidth(l); w > m.width {
-					t.Errorf("line %d is %d wide, more than %d: %q", i+1, w, m.width, l)
-				}
-			}
-			golden := filepath.Join("testdata", c.name+".golden")
-			if *update {
-				if err := os.MkdirAll("testdata", 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(golden, []byte(got), 0o644); err != nil {
-					t.Fatal(err)
-				}
-			}
-			want, err := os.ReadFile(golden)
-			if err != nil {
-				t.Fatalf("%v (run with -update)", err)
-			}
-			if got != string(want) {
-				t.Errorf("screen differs from %s:\n%s", golden, got)
-			}
-		})
+		t.Run(c.name, func(t *testing.T) { checkGolden(t, c.build(t), c.name) })
+	}
+}
+
+// checkGolden compares the screen, without colour codes, with
+// testdata/NAME.golden, and checks it fills the terminal exactly.
+func checkGolden(t *testing.T, m Model, name string) {
+	t.Helper()
+	got := screen(m)
+	lines := strings.Split(got, "\n")
+	if len(lines) != m.height {
+		t.Errorf("screen has %d lines, want %d", len(lines), m.height)
+	}
+	for i, l := range lines {
+		if w := ansi.StringWidth(l); w > m.width {
+			t.Errorf("line %d is %d wide, more than %d: %q", i+1, w, m.width, l)
+		}
+	}
+	golden := filepath.Join("testdata", name+".golden")
+	if *update {
+		if err := os.MkdirAll("testdata", 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(golden, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatalf("%v (run with -update)", err)
+	}
+	if got != string(want) {
+		t.Errorf("screen differs from %s:\n%s", golden, got)
 	}
 }
 
@@ -365,5 +396,111 @@ func TestReadErrorIsShownAndKeepsData(t *testing.T) {
 	s := screen(m)
 	if !strings.Contains(s, "Read failed: permission denied") || !strings.Contains(s, "java") {
 		t.Errorf("want error line and old data:\n%s", s)
+	}
+}
+
+// The terminal size arrives before the first sample: nothing may assume
+// samples exist yet.
+func TestResizeAndKeysBeforeFirstSample(t *testing.T) {
+	m := newModel(t, "rhel9", 100, 30) // sends a WindowSizeMsg
+	m = press(m, "down", "end", "s", "g", "+", "-", "p", "esc", "/", "x", "enter", "enter")
+	m = send(m, tea.WindowSizeMsg{Width: 50, Height: 10})
+	if s := screen(m); !strings.Contains(s, "Reading /proc") {
+		t.Errorf("want the loading screen:\n%s", s)
+	}
+}
+
+func TestGoldenGraphScreens(t *testing.T) {
+	cases := []struct {
+		name  string
+		build func(t *testing.T) Model
+	}{
+		{"graph_main", func(t *testing.T) Model { return run(t, newModel(t, "rhel9", 100, 36), 150) }},
+		{"graph_zoom_15m", func(t *testing.T) Model {
+			return press(run(t, newModel(t, "rhel9", 100, 36), 150), "-")
+		}},
+		{"graph_detail", func(t *testing.T) Model {
+			return runDetail(press(run(t, newModel(t, "rhel9", 100, 40), 150), "enter"))
+		}},
+		{"peaks_list", func(t *testing.T) Model {
+			return press(run(t, newModel(t, "rhel9", 100, 24), 150), "p")
+		}},
+		{"peak_open", func(t *testing.T) Model {
+			return press(run(t, newModel(t, "rhel9", 100, 30), 150), "p", "enter")
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) { checkGolden(t, c.build(t), c.name) })
+	}
+}
+
+func TestSessionPeakIsTheHighestSample(t *testing.T) {
+	m := run(t, newModel(t, "rhel9", 100, 36), 150)
+	p := m.session.Peak
+	if p == nil {
+		t.Fatal("no peak")
+	}
+	wantAt := t0.Add(75 * 2 * time.Second)
+	if !p.Time.Equal(wantAt) || p.Used != 4194304<<10+600*mb {
+		t.Errorf("peak %v at %v, want %v at %v", p.Used, p.Time, 4194304<<10+600*mb, wantAt)
+	}
+	if p.Holders[0].PID != 2211 || p.Holders[0].Swap != 1992294<<10+600*mb {
+		t.Errorf("top holder at the peak: %+v", p.Holders[0])
+	}
+	if s := screen(m); !strings.Contains(s, "session peak 4.6 GB 10:02") || !strings.Contains(s, "peak 4.6 GB at 10:02") {
+		t.Errorf("peak line or graph heading missing:\n%s", s)
+	}
+}
+
+func TestZoomKeys(t *testing.T) {
+	m := run(t, newModel(t, "rhel9", 100, 36), 10)
+	for _, want := range []int{1, 2, 3, 4, 5, 5} {
+		m = press(m, "-")
+		if m.zoom != want {
+			t.Errorf("zoom = %d, want %d", m.zoom, want)
+		}
+	}
+	m = press(m, "+", "=")
+	if m.zoom != 3 {
+		t.Errorf("zoom = %d, want 3", m.zoom)
+	}
+	if !strings.Contains(screen(m), "last 6 hours") {
+		t.Error("graph heading should name the span")
+	}
+}
+
+func TestPeakViewsNavigation(t *testing.T) {
+	m := run(t, newModel(t, "rhel9", 100, 30), 20)
+	m = press(m, "p")
+	if m.mode != modePeaks {
+		t.Fatal("p should open the peak list")
+	}
+	m = press(m, "enter")
+	if m.mode != modePeak || !strings.Contains(screen(m), "Biggest swap holders") {
+		t.Fatal("enter should open the peak")
+	}
+	m = press(m, "esc")
+	if m.mode != modePeaks {
+		t.Error("esc from a peak returns to the list")
+	}
+	m = press(m, "esc")
+	if m.mode != modeMain {
+		t.Error("esc from the list returns to the main screen")
+	}
+}
+
+func TestProcessHistoryDropsExitedProcesses(t *testing.T) {
+	m := run(t, newModel(t, "rhel9", 100, 30), 3)
+	if m.procs[sampler.Key{PID: 2211, Start: 12000}] == nil {
+		t.Fatal("java should have a history")
+	}
+	if m.procs[sampler.Key{PID: 2, Start: 100}] != nil {
+		t.Error("a kernel thread holding no swap should not")
+	}
+	s := take(t, "rhel9", t0.Add(time.Minute))
+	delete(s.Procs, sampler.Key{PID: 2211, Start: 12000})
+	m = send(m, sampleMsg{snap: s})
+	if m.procs[sampler.Key{PID: 2211, Start: 12000}] != nil {
+		t.Error("history of an exited process should be dropped")
 	}
 }

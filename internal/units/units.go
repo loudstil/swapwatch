@@ -2,7 +2,11 @@
 // the text report and on the screen.
 package units
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+	"time"
+)
 
 // Size formats bytes in binary units, labelled KB/MB/GB as free(1) does.
 func Size(b uint64) string {
@@ -45,4 +49,36 @@ func Window(s float64) string {
 		return "1 min"
 	}
 	return fmt.Sprintf("%.0f s", s)
+}
+
+// Short formats bytes for a narrow axis label: "8G", "1.5G", "512M", "0".
+func Short(b float64) string {
+	switch {
+	case b >= 1<<30:
+		v := b / (1 << 30)
+		if v < 10 && math.Abs(v-math.Round(v)) >= 0.05 {
+			return fmt.Sprintf("%.1fG", v)
+		}
+		return fmt.Sprintf("%.0fG", v)
+	case b >= 1<<20:
+		return fmt.Sprintf("%.0fM", b/(1<<20))
+	case b >= 1<<10:
+		return fmt.Sprintf("%.0fK", b/(1<<10))
+	}
+	return "0"
+}
+
+// Clock formats a time for a label relative to now: "15:04" on the same
+// day, "Mon 15:04" within a week, else "Jan 2 15:04".
+func Clock(t, now time.Time) string {
+	t = t.In(now.Location())
+	y1, m1, d1 := t.Date()
+	y2, m2, d2 := now.Date()
+	switch {
+	case y1 == y2 && m1 == m2 && d1 == d2:
+		return t.Format("15:04")
+	case now.Sub(t) < 7*24*time.Hour:
+		return t.Format("Mon 15:04")
+	}
+	return t.Format("Jan 2 15:04")
 }

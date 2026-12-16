@@ -6,6 +6,8 @@ in 171 KB/s   out 683 KB/s   pressure n/a
 Likely cause: java (2211), memory +340 MB in 1 min
 /dev/dm-1 (partition) 3.0 GB of 8.0 GB
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+session peak 3.0 GB 10:00   24h needs recorder   7d needs recorder
+────────────────────────────────────────────────────────────────────────────────────────────────────
 by process · sorted by swap · change over 1 min
 PROCESS                                                 PID USER            SWAP    CHANGE       RAM
 java                                                   2211 app           1.5 GB    +40 MB    3.5 GB
@@ -20,7 +22,5 @@ tmux: server                                           5200 dan             4 MB
 
 
 
-
-
 Shared / unattributed                                                     879 MB
-↑↓ select   enter details   s sort   g group   / filter   space pause   q quit
+↑↓ select   enter details   s sort   g group   / filter   +- zoom   p peaks   space pause   q quit

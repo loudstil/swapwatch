@@ -7,6 +7,18 @@ WARN: swap above 50%
 Likely cause: java (2211), memory +340 MB in 1 min
 /dev/dm-1 (partition) 4.0 GB of 8.0 GB
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+session peak 4.0 GB 10:00   24h needs recorder   7d needs recorder
+Swap used, last 5 min                                                           peak 4.0 GB at 10:00
+  8G│                                                                                               
+    │                                                                                               
+5.3G│                                                                            ⡀                  
+    │                                                                                               
+2.7G│                                                                                               
+    │                                                                                               
+   0└───────────────────────────────────────────────────────────────────────────────────────────────
+    09:56               09:57               09:58               09:59           10:00          10:01
+No data before 10:00: the recorder is not running.
+────────────────────────────────────────────────────────────────────────────────────────────────────
 by process · sorted by swap · change over 1 min
 PROCESS                                                 PID USER            SWAP    CHANGE       RAM
 java                                                   2211 app           1.9 GB    +40 MB    3.5 GB
@@ -16,17 +28,5 @@ systemd-journal                                         412 root           18 MB
 nginx                                                  3301 nginx          12 MB         0     38 MB
 tmux: server                                           5200 dan             4 MB         0      8 MB
 (sd-pam)                                               5120 dan             2 MB         0      4 MB
-systemd                                                   1 root            1 MB         0     12 MB
-
-
-
-
-
-
-
-
-
-
-
 Shared / unattributed                                                     1.1 GB
-↑↓ select   enter details   s sort   g group   / filter   space pause   q quit
+↑↓ select   enter details   s sort   g group   / filter   +- zoom   p peaks   space pause   q quit

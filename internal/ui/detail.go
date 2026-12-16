@@ -3,10 +3,13 @@ package ui
 import (
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
+	"github.com/loudstil/swapwatch/internal/peak"
 	"github.com/loudstil/swapwatch/internal/procfs"
 	"github.com/loudstil/swapwatch/internal/sampler"
 	"github.com/loudstil/swapwatch/internal/units"
@@ -115,12 +118,51 @@ func (m Model) detailBody() []string {
 		lines = append(lines,
 			kv("With shared memory", with),
 			kv("Proportional swap", pss),
-			"",
-			stDim.Render("Swap is VmSwap, which leaves out shared memory. \"With shared memory\" and"),
-			stDim.Render("\"Proportional swap\" come from smaps_rollup; the latter splits shared pages."),
 		)
 	}
+	lines = append(lines, m.detailGraph(len(lines))...)
+
+	// The notes explain the swap figures; they give way to the graph.
+	if len(d.row.Members) == 1 && m.height-len(m.detailTop())-len(lines)-m.footLines() >= 3 {
+		lines = append(lines, "",
+			stDim.Render("Swap is VmSwap, which leaves out shared memory. \"With shared memory\" and"),
+			stDim.Render("\"Proportional swap\" come from smaps_rollup; the latter splits shared pages."))
+	}
 	return lines
+}
+
+// detailGraph is the row's own swap over the zoomed span, when it fits
+// below the details. A group's graph adds up its members.
+func (m Model) detailGraph(used int) []string {
+	room := m.height - len(m.detailTop()) - used - m.footLines()
+	if m.width < minGraphWidth || room < 1+m.graphLines() {
+		return nil
+	}
+	from, to := m.span()
+	n := m.chartColumns()
+	var all [][]float64
+	for _, k := range m.detail.row.Members {
+		if s := m.procs[k]; s != nil {
+			all = append(all, s.Buckets(from, to, n))
+		}
+	}
+	buckets := peak.Sum(all...)
+	if buckets == nil { // no history kept for these processes yet
+		buckets = make([]float64, n)
+		for i := range buckets {
+			buckets[i] = math.NaN()
+		}
+	}
+	var pk peak.Point
+	ok := false
+	step := to.Sub(from) / time.Duration(n)
+	for i, v := range buckets {
+		if !math.IsNaN(v) && (!ok || v > pk.V) {
+			pk, ok = peak.Point{T: from.Add(step*time.Duration(i) + step/2), V: v}, true
+		}
+	}
+	yMax := 1.25 * pk.V
+	return append([]string{""}, m.graphBlock("Swap of "+m.detail.row.Name, buckets, yMax, pk, ok)...)
 }
 
 func joinKeys(set map[string]bool) string {

@@ -1,0 +1,30 @@
+swapwatch   web-01   every 2s
+────────────────────────────────────────────────────────────────────────────────────────────────────
+Peak 4.6 GB of 8.0 GB (57%) at 10:02:30
+Likely cause: java (2211), memory +240 MB in the 1 min before
+Sampled every 2s: a spike shorter than that can be missed.
+
+Biggest swap holders
+PROCESS                                                           PID USER            SWAP       RAM
+java                                                             2211 app           2.5 GB    3.2 GB
+postgres                                                          981 postgres      800 MB    1.1 GB
+postgres                                                          982 postgres      100 MB    200 MB
+systemd-journal                                                   412 root           18 MB     59 MB
+nginx                                                            3301 nginx          12 MB     38 MB
+tmux: server                                                     5200 dan             4 MB      8 MB
+(sd-pam)                                                         5120 dan             2 MB      4 MB
+systemd                                                             1 root            1 MB     12 MB
+Shared / unattributed                                                               1.2 GB
+
+Biggest growers, RAM + swap in the 1 min before
+java                        2211  +240 MB
+
+
+
+
+
+
+
+
+
+esc back   q quit

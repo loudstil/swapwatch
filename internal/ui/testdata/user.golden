@@ -7,6 +7,8 @@ WARN: swap above 50%
 Likely cause: java (2211), memory +340 MB in 1 min
 /dev/dm-1 (partition) 4.0 GB of 8.0 GB
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+session peak 4.0 GB 10:00   24h needs recorder   7d needs recorder
+────────────────────────────────────────────────────────────────────────────────────────────────────
 by user · sorted by swap · change over 1 min
 USER                                                             PROCS      SWAP    CHANGE       RAM
 app                                                                  1    1.9 GB    +40 MB    3.5 GB
@@ -22,7 +24,5 @@ dan                                                                  2      6 MB
 
 
 
-
-
 Shared / unattributed                                                     1.1 GB
-↑↓ select   enter details   s sort   g group   / filter   space pause   q quit
+↑↓ select   enter details   s sort   g group   / filter   +- zoom   p peaks   space pause   q quit

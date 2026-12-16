@@ -7,6 +7,8 @@ WARN: swap above 50%
 Partial view: some processes are hidden or unreadable. Run as root to see them all.
 /dev/dm-1 (partition) 4.0 GB of 8.0 GB
 ────────────────────────────────────────────────────────────────────────────────────────────────────
+session peak 4.0 GB 10:00   24h needs recorder   7d needs recorder
+────────────────────────────────────────────────────────────────────────────────────────────────────
 by process · sorted by swap · change over 1 min
 PROCESS                                                 PID USER            SWAP    CHANGE       RAM
 tmux: server                                           5200 dan             4 MB         0      8 MB
@@ -16,7 +18,5 @@ tmux: server                                           5200 dan             4 MB
 
 
 
-
-
 Hidden, shared, unattributed                                              4.0 GB
-↑↓ select   enter details   s sort   g group   / filter   space pause   q quit
+↑↓ select   enter details   s sort   g group   / filter   +- zoom   p peaks   space pause   q quit

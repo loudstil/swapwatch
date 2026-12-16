@@ -1,0 +1,13 @@
+swapwatch 0.1.0   host web-01   2026-12-16 10:00:02   sampled over 2 s
+
+WARN: swap above 50%
+Swap 4.0 GB of 8.0 GB (50%)   in 0/s   out 0/s   pressure 3.4%
+RAM 12.5 GB of 15.5 GB used
+Device /dev/dm-1 (partition) 4.0 GB of 8.0 GB, priority -2
+
+PROCESS                          PID  USER            SWAP    CHANGE       RAM
+tmux: server                    5200  dan             4 MB         0      8 MB
+(sd-pam)                        5120  dan             2 MB         0      4 MB
+Hidden, shared, unattributed                        4.0 GB
+
+Note: Partial view: some processes are hidden (hidepid) or unreadable. Run as root to see them all.

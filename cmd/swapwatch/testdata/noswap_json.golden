@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "version": "0.1.0",
+  "host": "web-01",
+  "time": "2026-12-16T10:00:02Z",
+  "interval_seconds": 2,
+  "status": "NONE",
+  "status_reason": "no swap is configured",
+  "swap_total_bytes": 0,
+  "swap_used_bytes": 0,
+  "swap_free_bytes": 0,
+  "swap_cached_bytes": 0,
+  "swap_used_percent": 0,
+  "swap_in_bytes_per_second": 0,
+  "swap_out_bytes_per_second": 0,
+  "memory_pressure_percent": 0.4,
+  "ram_total_bytes": 16642998272,
+  "ram_available_bytes": 2684354560,
+  "devices": [],
+  "cgroup_version": 2,
+  "partial_view": false,
+  "likely_cause": null,
+  "group": "process",
+  "rows": [],
+  "attributed_swap_bytes": 0,
+  "unattributed_swap_bytes": 0,
+  "notes": [
+    "No swap is configured; RAM and memory pressure are still shown."
+  ]
+}

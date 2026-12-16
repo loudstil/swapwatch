@@ -1,0 +1,22 @@
+swapwatch   web-01   every 2s
+────────────────────────────────────────────────────────────────────────────────────────────────────
+1.0 GB of 8.0 GB swap used                                                                    13% OK
+█████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+in 171 KB/s   out 683 KB/s   pressure 0.9%
+/dev/zram0 (zram, compressed RAM) 1.0 GB of 8.0 GB
+────────────────────────────────────────────────────────────────────────────────────────────────────
+by process · sorted by swap · change over 1 min
+PROCESS                                                 PID USER            SWAP    CHANGE       RAM
+report-worker                                          4410 app            45 MB         0    310 MB
+report-worker                                          4411 app            45 MB         0    290 MB
+
+
+
+
+
+
+
+
+
+Shared / unattributed                                                     934 MB
+↑↓ select   enter details   s sort   g group   / filter   space pause   q quit

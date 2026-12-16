@@ -1,0 +1,32 @@
+swapwatch   web-01   every 2s
+────────────────────────────────────────────────────────────────────────────────────────────────────
+4.0 GB of 8.0 GB swap used                                                                  50% WARN
+██████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+in 171 KB/s   out 683 KB/s   pressure 3.4%
+WARN: swap above 50%
+Likely cause: java (2211), memory +340 MB in 1 min
+/dev/dm-1 (partition) 4.0 GB of 8.0 GB
+────────────────────────────────────────────────────────────────────────────────────────────────────
+java
+PID                 2211
+User                app
+Service             orders.service
+Command             java -Xmx4g -jar /opt/orders/orders.jar
+
+Swap                1.9 GB
+RAM                 3.5 GB
+Change over 1 min   swap +40 MB, RAM +300 MB
+Share of used swap  48%
+With shared memory  1.9 GB
+Proportional swap   1.9 GB
+
+Swap is VmSwap, which leaves out shared memory. "With shared memory" and
+"Proportional swap" come from smaps_rollup; the latter splits shared pages.
+
+
+
+
+
+
+
+esc back   space pause   q quit

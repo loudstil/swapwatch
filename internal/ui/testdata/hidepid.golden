@@ -1,0 +1,22 @@
+swapwatch   web-01   every 2s
+────────────────────────────────────────────────────────────────────────────────────────────────────
+4.0 GB of 8.0 GB swap used                                                                  50% WARN
+██████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+in 171 KB/s   out 683 KB/s   pressure 3.4%
+WARN: swap above 50%
+Partial view: some processes are hidden or unreadable. Run as root to see them all.
+/dev/dm-1 (partition) 4.0 GB of 8.0 GB
+────────────────────────────────────────────────────────────────────────────────────────────────────
+by process · sorted by swap · change over 1 min
+PROCESS                                                 PID USER            SWAP    CHANGE       RAM
+tmux: server                                           5200 dan             4 MB         0      8 MB
+(sd-pam)                                               5120 dan             2 MB         0      4 MB
+
+
+
+
+
+
+
+Hidden, shared, unattributed                                              4.0 GB
+↑↓ select   enter details   s sort   g group   / filter   space pause   q quit

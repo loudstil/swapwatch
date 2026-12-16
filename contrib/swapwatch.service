@@ -31,7 +31,10 @@ Nice=10
 IOSchedulingClass=idle
 CPUQuota=10%
 
-# Read-only everywhere except its own state directory.
+# Read-only everywhere except its own state directory. Only settings that
+# RHEL 8's systemd 239 knows: ProtectClock, ProtectHostname and
+# ProtectKernelLogs would only log warnings there, and the capability bound
+# below already rules out what they protect.
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=read-only
@@ -40,10 +43,7 @@ PrivateDevices=yes
 PrivateNetwork=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
-ProtectKernelLogs=yes
 ProtectControlGroups=yes
-ProtectClock=yes
-ProtectHostname=yes
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes

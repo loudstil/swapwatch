@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags, for the package version
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -19,8 +21,11 @@ jobs:
       - uses: golangci/golangci-lint-action@v8
         with:
           version: latest
-      - run: make linux
+      - run: make rpm
       - uses: actions/upload-artifact@v4
         with:
           name: swapwatch-linux
-          path: dist/
+          path: |
+            dist/swapwatch-linux-*
+            dist/*.rpm
+            dist/SHA256SUMS

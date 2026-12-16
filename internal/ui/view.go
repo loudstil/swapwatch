@@ -14,19 +14,6 @@ import (
 	"github.com/loudstil/swapwatch/internal/units"
 )
 
-// Basic ANSI colours follow the terminal's own palette, so they stay
-// readable on dark and light backgrounds. Themes come with the settings
-// screen. Status always comes with a word, never colour alone.
-var (
-	stOK     = lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
-	stWarn   = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
-	stCrit   = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
-	stAccent = lipgloss.NewStyle().Foreground(lipgloss.Color("5"))
-	stDim    = lipgloss.NewStyle().Faint(true)
-	stBold   = lipgloss.NewStyle().Bold(true)
-	stSel    = lipgloss.NewStyle().Reverse(true).Bold(true)
-)
-
 func statusStyle(s string) lipgloss.Style {
 	switch s {
 	case sampler.StatusOK:
@@ -52,6 +39,8 @@ func (m Model) View() tea.View {
 		lines = append(m.titleBar(), "Reading /proc ...")
 	case len(m.history) == 0:
 		lines = m.titleBar()
+	case m.mode == modeSettings:
+		lines = append(m.titleBar(), m.settingsBody()...)
 	case m.tick.Status == sampler.StatusNone:
 		lines = m.noSwap()
 	case m.mode == modeDetail:
@@ -333,8 +322,10 @@ func (m Model) noSwap() []string {
 
 func (m Model) keyHelp() string {
 	switch {
+	case m.mode == modeSettings:
+		return "↑↓ select   ←→ change   esc back   q quit"
 	case len(m.history) > 0 && m.tick.Status == sampler.StatusNone:
-		return "q quit"
+		return ", settings   q quit"
 	case m.filtering:
 		return "type to filter   enter done   esc clear"
 	case m.mode == modeDetail:
@@ -344,10 +335,15 @@ func (m Model) keyHelp() string {
 	case m.mode == modePeak:
 		return "esc back   q quit"
 	}
-	if m.width < 100 {
-		return "↑↓ enter s sort g group / filter +- zoom p peaks q quit"
+	switch {
+	case m.width < 80:
+		return "s sort g group / filter +- zoom p peaks , settings q quit"
+	case m.width < 100:
+		return "↑↓ enter s sort g group / filter +- zoom p peaks , settings q quit"
+	case m.width < 115:
+		return "↑↓ select  enter open  s sort  g group  / filter  +- zoom  p peaks  , settings  space " + pauseWord(m.paused) + "  q quit"
 	}
-	return "↑↓ select   enter details   s sort   g group   / filter   +- zoom   p peaks   space " + pauseWord(m.paused) + "   q quit"
+	return "↑↓ select   enter details   s sort   g group   / filter   +- zoom   p peaks   , settings   space " + pauseWord(m.paused) + "   q quit"
 }
 
 func pauseWord(paused bool) string {

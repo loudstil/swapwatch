@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/loudstil/swapwatch/internal/config"
 	"github.com/loudstil/swapwatch/internal/procfs"
 	"github.com/loudstil/swapwatch/internal/recorder"
 	"github.com/loudstil/swapwatch/internal/sampler"
@@ -29,18 +30,20 @@ func record(args []string, stderr io.Writer) int {
 	fs := flag.NewFlagSet("swapwatch record", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		_, _ = fmt.Fprint(stderr, `Usage: swapwatch record [--db PATH] [--interval 10s] [--keep 168h] [--top 20]
+		_, _ = fmt.Fprint(stderr, `Usage: swapwatch record [--db PATH] [--interval 10s] [--keep 168h] [--top 20] [--config PATH]
 
 Records swap use and the processes behind it to a SQLite file, so the screen
 can show peaks from when nobody was watching. Runs until stopped.
+Settings are read from /etc/swapwatch/config.toml; flags override them.
 
 `)
 		fs.PrintDefaults()
 	}
 	db := fs.String("db", store.DefaultPath, "history database to write")
-	interval := fs.Duration("interval", recorder.DefaultInterval, "time between samples (1s to 10m)")
-	keep := fs.Duration("keep", recorder.DefaultKeep, "how long to keep history (1h to 2160h, 90 days)")
-	top := fs.Int("top", recorder.DefaultTop, "swap holders to store per sample (1 to 100)")
+	interval := fs.Duration("interval", recorder.DefaultInterval, "time between samples (1s to 10m; default: the settings file's)")
+	keep := fs.Duration("keep", recorder.DefaultKeep, "how long to keep history (1h to 2160h; default: the settings file's keep_days)")
+	top := fs.Int("top", recorder.DefaultTop, "swap holders to store per sample (1 to 100; default: the settings file's)")
+	configPath := fs.String("config", systemConfigPath, "settings file")
 	root := fs.String("root", "/", "read kernel files under this folder instead of / (for testing)")
 
 	fail := func(format string, a ...any) int {
@@ -52,6 +55,21 @@ can show peaks from when nobody was watching. Runs until stopped.
 			return 0
 		}
 		return 1
+	}
+	cfg, err := config.Load(*configPath)
+	if err != nil {
+		return fail("%v", err)
+	}
+	set := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	if !set["interval"] {
+		*interval = time.Duration(cfg.Recorder.Interval)
+	}
+	if !set["keep"] {
+		*keep = cfg.Recorder.Keep()
+	}
+	if !set["top"] {
+		*top = cfg.Recorder.TopProcesses
 	}
 	switch {
 	case fs.NArg() > 0:
@@ -65,7 +83,7 @@ can show peaks from when nobody was watching. Runs until stopped.
 	}
 
 	f := procfs.New(*root)
-	o, err := options(f, sampler.GroupProcess)
+	o, err := options(f, sampler.GroupProcess, cfg.Status)
 	if err != nil {
 		return fail("%v", err)
 	}

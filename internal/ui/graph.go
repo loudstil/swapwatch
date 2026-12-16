@@ -5,7 +5,6 @@ import (
 	"math"
 	"time"
 
-	"charm.land/lipgloss/v2"
 	tslc "github.com/NimbleMarkets/ntcharts/v2/linechart/timeserieslinechart"
 
 	"github.com/loudstil/swapwatch/internal/peak"
@@ -21,7 +20,6 @@ const minGraphWidth = 40
 
 // The peak's column gets a background; its value and time are also written
 // above the graph, so colour is never the only sign.
-var stPeak = lipgloss.NewStyle().Background(lipgloss.Color("5"))
 
 // layout decides which optional parts of the main screen fit. The graph is
 // dropped first on a short terminal, then the devices line; the list keeps

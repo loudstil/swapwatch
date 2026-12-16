@@ -13,6 +13,7 @@ import (
 
 	"github.com/charmbracelet/x/term"
 
+	"github.com/loudstil/swapwatch/internal/config"
 	"github.com/loudstil/swapwatch/internal/procfs"
 	"github.com/loudstil/swapwatch/internal/sampler"
 	"github.com/loudstil/swapwatch/internal/store"
@@ -30,16 +31,15 @@ var (
 	geteuid  = os.Geteuid
 	pageSize = func() uint64 { return uint64(os.Getpagesize()) }
 
+	userConfigPath   = config.UserPath
+	systemConfigPath = config.SystemPath
+
 	runScreen  = ui.Run
 	isTerminal = func(w io.Writer) bool {
 		f, ok := w.(*os.File)
 		return ok && term.IsTerminal(f.Fd())
 	}
 )
-
-// minSwap hides processes holding less than 1 MB on the screen, the
-// blueprint's min_swap default until the settings screen arrives.
-const minSwap = 1 << 20
 
 const (
 	minInterval = 100 * time.Millisecond
@@ -57,20 +57,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("swapwatch", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		_, _ = fmt.Fprint(stderr, `Usage: swapwatch [--group process|service|user] [--interval 2s] [--db PATH]
-       swapwatch --once [--json] [--group ...] [--interval 2s]
-       swapwatch record [--db PATH] [--interval 10s] [--keep 168h] [--top 20]
+		_, _ = fmt.Fprint(stderr, `Usage: swapwatch [--group process|service|user] [--interval 2s] [--db PATH] [--config PATH]
+       swapwatch --once [--json] [--group ...] [--interval 2s] [--config PATH]
+       swapwatch record [--db PATH] [--interval 10s] [--keep 168h] [--top 20] [--config PATH]
 
 Shows how Linux swap is used and which processes hold it. Read-only.
-Without --once it opens a live screen; press q to quit.
+Without --once it opens a live screen; press q to quit, "," for settings.
+Settings are read from ~/.config/swapwatch/config.toml; flags override them.
 
 `)
 		fs.PrintDefaults()
 	}
 	once := fs.Bool("once", false, "take one sample over --interval, print it and exit")
 	asJSON := fs.Bool("json", false, "with --once: print JSON (schema 1) instead of text")
-	group := fs.String("group", sampler.GroupProcess, "group rows by process, service or user")
-	interval := fs.Duration("interval", 2*time.Second, "time between readings: the screen's refresh, or --once's sample (100ms to 1m)")
+	group := fs.String("group", sampler.GroupProcess, "group rows by process, service or user (default: the settings file's)")
+	interval := fs.Duration("interval", 2*time.Second, "time between readings: the screen's refresh (default: the settings file's), or --once's sample (100ms to 1m)")
+	configPath := fs.String("config", "", "settings file (default ~/.config/swapwatch/config.toml)")
 	root := fs.String("root", "/", "read kernel files under this folder instead of / (for testing)")
 	db := fs.String("db", store.DefaultPath, "the recorder's history, read by the screen (read-only)")
 	showVersion := fs.Bool("version", false, "print the version and exit")
@@ -106,11 +108,38 @@ Without --once it opens a live screen; press q to quit.
 	if *asJSON && !*once {
 		return fail("--json needs --once")
 	}
-	if !*once {
-		return screen(procfs.New(*root), *group, *interval, *db, stdout, fail)
+	set := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
+
+	// The settings file. With no home folder the screen still works, and
+	// its settings last for the session.
+	path, note := *configPath, ""
+	if path == "" {
+		var err error
+		if path, err = userConfigPath(); err != nil {
+			path, note = "", err.Error()
+		}
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		return fail("%v", err)
 	}
 
-	r, err := collect(procfs.New(*root), *group, *interval)
+	if !*once {
+		s := screenSettings{file: cfg, path: path, note: note, db: *db}
+		s.group, s.refresh = cfg.Screen.Group, time.Duration(cfg.Screen.Refresh)
+		if set["group"] {
+			s.group = *group
+		}
+		if set["interval"] {
+			s.refresh = *interval
+		}
+		return screen(procfs.New(*root), s, stdout, fail)
+	}
+
+	// --once takes only the thresholds from the file: its group and sample
+	// time come from flags, so scripts get the same report everywhere.
+	r, err := collect(procfs.New(*root), *group, cfg.Status, *interval)
 	if err != nil {
 		return fail("%v (swapwatch runs on Linux only)", err)
 	}
@@ -128,10 +157,12 @@ Without --once it opens a live screen; press q to quit.
 	return 0
 }
 
-// options are the report settings shared by --once and the screen.
-func options(f procfs.FS, group string) (sampler.Options, error) {
+// options are the report settings shared by --once, the screen and the
+// recorder.
+func options(f procfs.FS, group string, st config.Status) (sampler.Options, error) {
 	o := sampler.DefaultOptions()
 	o.Group = group
+	o.WarnPercent, o.CritPercent, o.WarnPressure = st.WarnPercent, st.CritPercent, st.WarnPressure
 	o.EUID = geteuid()
 	o.PageSize = pageSize()
 	users, err := f.Users()
@@ -142,13 +173,24 @@ func options(f procfs.FS, group string) (sampler.Options, error) {
 	return o, nil
 }
 
+// screenSettings is what the screen starts with: the settings file, with
+// --group and --interval applied when given.
+type screenSettings struct {
+	file    config.Config
+	path    string // where the settings screen saves; empty: nowhere
+	note    string // why there is no path
+	db      string
+	group   string
+	refresh time.Duration
+}
+
 // screen opens the live screen after checking that it can work: output is
 // a terminal and the kernel files can be read.
-func screen(f procfs.FS, group string, refresh time.Duration, db string, stdout io.Writer, fail func(string, ...any) int) int {
+func screen(f procfs.FS, s screenSettings, stdout io.Writer, fail func(string, ...any) int) int {
 	if !isTerminal(stdout) {
 		return fail("the live screen needs a terminal; use --once for scripts and pipes")
 	}
-	o, err := options(f, group)
+	o, err := options(f, s.group, s.file.Status)
 	if err != nil {
 		return fail("%v", err)
 	}
@@ -156,15 +198,23 @@ func screen(f procfs.FS, group string, refresh time.Duration, db string, stdout 
 		return fail("%v (swapwatch runs on Linux only)", err)
 	}
 	host, _ := hostname()
-	cfg := ui.Config{FS: f, Host: host, Refresh: refresh, Options: o, MinSwap: minSwap, DB: db}
+	// The recorder's settings are shown on the settings screen. Its file
+	// is readable by everyone; a problem with it is shown there, not fatal.
+	rec, recErr := config.Load(systemConfigPath)
+	cfg := ui.Config{
+		FS: f, Host: host, Refresh: s.refresh, Options: o, MinSwap: uint64(s.file.Screen.MinSwap), DB: s.db,
+		Sort: s.file.Screen.Sort, Theme: s.file.Screen.Theme,
+		Saved: s.file, SettingsFile: s.path, SettingsNote: s.note,
+		Recorder: rec.Recorder, RecorderErr: recErr,
+	}
 	if err := runScreen(cfg); err != nil {
 		return fail("%v", err)
 	}
 	return 0
 }
 
-func collect(f procfs.FS, group string, interval time.Duration) (sampler.Report, error) {
-	o, err := options(f, group)
+func collect(f procfs.FS, group string, st config.Status, interval time.Duration) (sampler.Report, error) {
+	o, err := options(f, group, st)
 	if err != nil {
 		return sampler.Report{}, err
 	}

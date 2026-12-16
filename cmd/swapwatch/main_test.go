@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"flag"
 	"os"
 	"path/filepath"
@@ -136,5 +137,21 @@ func TestSize(t *testing.T) {
 	}
 	if got := change(-5 << 20); got != "-5 MB" {
 		t.Errorf("change = %q", got)
+	}
+}
+
+type brokenWriter struct{}
+
+func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("broken pipe") }
+
+// A failed write to stdout (closed pipe, full disk) must not exit 0.
+func TestWriteFailureExits1(t *testing.T) {
+	fake(t, 1000)
+	root := filepath.Join(fixtures, "rhel9")
+	for _, args := range [][]string{{"--version"}, {"--once", "--root", root}, {"--once", "--json", "--root", root}} {
+		var errOut bytes.Buffer
+		if code := run(args, brokenWriter{}, &errOut); code != 1 || !strings.Contains(errOut.String(), "broken pipe") {
+			t.Errorf("%v: exit %d, stderr %q", args, code, errOut.String())
+		}
 	}
 }

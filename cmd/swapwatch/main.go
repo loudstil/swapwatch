@@ -40,7 +40,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("swapwatch", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		fmt.Fprint(stderr, `Usage: swapwatch --once [--json] [--group process|service|user] [--interval 2s]
+		_, _ = fmt.Fprint(stderr, `Usage: swapwatch --once [--json] [--group process|service|user] [--interval 2s]
 
 Reports how Linux swap is used and which processes hold it. Read-only.
 
@@ -54,8 +54,9 @@ Reports how Linux swap is used and which processes hold it. Read-only.
 	root := fs.String("root", "/", "read kernel files under this folder instead of / (for testing)")
 	showVersion := fs.Bool("version", false, "print the version and exit")
 
+	// Nothing useful can be done if writing the error to stderr fails.
 	fail := func(format string, a ...any) int {
-		fmt.Fprintf(stderr, "swapwatch: "+format+"\n", a...)
+		_, _ = fmt.Fprintf(stderr, "swapwatch: "+format+"\n", a...)
 		return 1
 	}
 	if err := fs.Parse(args); err != nil {
@@ -65,7 +66,9 @@ Reports how Linux swap is used and which processes hold it. Read-only.
 		return 1
 	}
 	if *showVersion {
-		fmt.Fprintf(stdout, "swapwatch %s\n", version)
+		if _, err := fmt.Fprintf(stdout, "swapwatch %s\n", version); err != nil {
+			return fail("%v", err)
+		}
 		return 0
 	}
 	if fs.NArg() > 0 {
@@ -95,7 +98,9 @@ Reports how Linux swap is used and which processes hold it. Read-only.
 		}
 		return 0
 	}
-	writeText(stdout, r)
+	if err := writeText(stdout, r); err != nil {
+		return fail("%v", err)
+	}
 	return 0
 }
 

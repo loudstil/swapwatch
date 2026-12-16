@@ -154,8 +154,8 @@ func Build(prev, cur Snapshot, o Options) Report {
 		r.SwapUsedPercent = float64(r.SwapUsed) / float64(r.SwapTotal) * 100
 	}
 	if dt > 0 {
-		r.SwapInRate = float64(counterDelta(prev.Vm.PswpIn, cur.Vm.PswpIn)*o.PageSize) / dt
-		r.SwapOutRate = float64(counterDelta(prev.Vm.PswpOut, cur.Vm.PswpOut)*o.PageSize) / dt
+		r.SwapInRate = float64(counterDelta(prev.VM.PswpIn, cur.VM.PswpIn)*o.PageSize) / dt
+		r.SwapOutRate = float64(counterDelta(prev.VM.PswpOut, cur.VM.PswpOut)*o.PageSize) / dt
 	}
 	if cur.Pressure != nil {
 		v := cur.Pressure.SomeAvg10
@@ -229,7 +229,7 @@ func humanRate(b float64) string {
 }
 
 func likelyCause(prev, cur Snapshot, o Options, dt float64) *Cause {
-	if dt <= 0 || counterDelta(prev.Vm.PswpOut, cur.Vm.PswpOut) == 0 {
+	if dt <= 0 || counterDelta(prev.VM.PswpOut, cur.VM.PswpOut) == 0 {
 		return nil
 	}
 	var best *Cause

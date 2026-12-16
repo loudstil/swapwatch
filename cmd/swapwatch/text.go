@@ -11,7 +11,16 @@ import (
 // maxRows limits the text report; JSON always has every row.
 const maxRows = 20
 
-func writeText(w io.Writer, r sampler.Report) {
+// writeText renders the report in memory and writes it with one checked
+// write, so a closed pipe or full disk is reported.
+func writeText(out io.Writer, r sampler.Report) error {
+	var b strings.Builder
+	renderText(&b, r)
+	_, err := io.WriteString(out, b.String())
+	return err
+}
+
+func renderText(w *strings.Builder, r sampler.Report) {
 	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
 
 	p("swapwatch %s   host %s   %s   sampled over %s", r.Version, r.Host,
@@ -49,7 +58,7 @@ func writeText(w io.Writer, r sampler.Report) {
 	writeNotes(w, r.Notes)
 }
 
-func writeRows(w io.Writer, r sampler.Report) {
+func writeRows(w *strings.Builder, r sampler.Report) {
 	const nameW = 28
 	head := map[string]string{
 		sampler.GroupProcess: "PROCESS",
@@ -110,7 +119,7 @@ func writeRows(w io.Writer, r sampler.Report) {
 	fmt.Fprintf(w, "%-*s %*s%9s\n", nameW, label, pad, "", size(r.UnattributedSwap))
 }
 
-func writeNotes(w io.Writer, notes []string) {
+func writeNotes(w *strings.Builder, notes []string) {
 	if len(notes) == 0 {
 		return
 	}

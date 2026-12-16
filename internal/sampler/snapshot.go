@@ -19,7 +19,7 @@ type Key struct {
 type Snapshot struct {
 	Time     time.Time
 	Mem      procfs.Meminfo
-	Vm       procfs.Vmstat
+	VM       procfs.Vmstat
 	Pressure *procfs.Pressure // nil when the kernel does not track it
 	Swaps    []procfs.SwapDevice
 	Procs    map[Key]procfs.Process
@@ -41,7 +41,7 @@ func Take(f procfs.FS, now time.Time) (Snapshot, error) {
 	if s.Mem, err = f.Meminfo(); err != nil {
 		return s, err
 	}
-	if s.Vm, err = f.Vmstat(); err != nil {
+	if s.VM, err = f.Vmstat(); err != nil {
 		return s, err
 	}
 	if s.Swaps, err = f.Swaps(); err != nil {

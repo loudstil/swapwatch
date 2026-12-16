@@ -19,7 +19,7 @@ func snap(at time.Time, swapUsedMB, pswpin, pswpout uint64, ps ...procfs.Process
 	s := Snapshot{
 		Time:    at,
 		Mem:     procfs.Meminfo{MemTotal: 16 << 30, SwapTotal: 1 << 30, SwapFree: 1<<30 - swapUsedMB*mb},
-		Vm:      procfs.Vmstat{PswpIn: pswpin, PswpOut: pswpout},
+		VM:      procfs.Vmstat{PswpIn: pswpin, PswpOut: pswpout},
 		Procs:   map[Key]procfs.Process{},
 		Cgroups: map[string]procfs.CgroupSwap{},
 	}

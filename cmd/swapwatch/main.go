@@ -15,6 +15,7 @@ import (
 
 	"github.com/loudstil/swapwatch/internal/procfs"
 	"github.com/loudstil/swapwatch/internal/sampler"
+	"github.com/loudstil/swapwatch/internal/store"
 	"github.com/loudstil/swapwatch/internal/ui"
 )
 
@@ -50,11 +51,15 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "record" {
+		return record(args[1:], stderr)
+	}
 	fs := flag.NewFlagSet("swapwatch", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		_, _ = fmt.Fprint(stderr, `Usage: swapwatch [--group process|service|user] [--interval 2s]
+		_, _ = fmt.Fprint(stderr, `Usage: swapwatch [--group process|service|user] [--interval 2s] [--db PATH]
        swapwatch --once [--json] [--group ...] [--interval 2s]
+       swapwatch record [--db PATH] [--interval 10s] [--keep 168h] [--top 20]
 
 Shows how Linux swap is used and which processes hold it. Read-only.
 Without --once it opens a live screen; press q to quit.
@@ -67,6 +72,7 @@ Without --once it opens a live screen; press q to quit.
 	group := fs.String("group", sampler.GroupProcess, "group rows by process, service or user")
 	interval := fs.Duration("interval", 2*time.Second, "time between readings: the screen's refresh, or --once's sample (100ms to 1m)")
 	root := fs.String("root", "/", "read kernel files under this folder instead of / (for testing)")
+	db := fs.String("db", store.DefaultPath, "the recorder's history, read by the screen (read-only)")
 	showVersion := fs.Bool("version", false, "print the version and exit")
 
 	// Nothing useful can be done if writing the error to stderr fails.
@@ -101,7 +107,7 @@ Without --once it opens a live screen; press q to quit.
 		return fail("--json needs --once")
 	}
 	if !*once {
-		return screen(procfs.New(*root), *group, *interval, stdout, fail)
+		return screen(procfs.New(*root), *group, *interval, *db, stdout, fail)
 	}
 
 	r, err := collect(procfs.New(*root), *group, *interval)
@@ -138,7 +144,7 @@ func options(f procfs.FS, group string) (sampler.Options, error) {
 
 // screen opens the live screen after checking that it can work: output is
 // a terminal and the kernel files can be read.
-func screen(f procfs.FS, group string, refresh time.Duration, stdout io.Writer, fail func(string, ...any) int) int {
+func screen(f procfs.FS, group string, refresh time.Duration, db string, stdout io.Writer, fail func(string, ...any) int) int {
 	if !isTerminal(stdout) {
 		return fail("the live screen needs a terminal; use --once for scripts and pipes")
 	}
@@ -150,7 +156,7 @@ func screen(f procfs.FS, group string, refresh time.Duration, stdout io.Writer, 
 		return fail("%v (swapwatch runs on Linux only)", err)
 	}
 	host, _ := hostname()
-	cfg := ui.Config{FS: f, Host: host, Refresh: refresh, Options: o, MinSwap: minSwap}
+	cfg := ui.Config{FS: f, Host: host, Refresh: refresh, Options: o, MinSwap: minSwap, DB: db}
 	if err := runScreen(cfg); err != nil {
 		return fail("%v", err)
 	}

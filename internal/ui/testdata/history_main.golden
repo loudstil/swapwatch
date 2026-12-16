@@ -1,0 +1,36 @@
+swapwatch   web-01   every 2s   recorder on
+────────────────────────────────────────────────────────────────────────────────────────────────────
+4.0 GB of 8.0 GB swap used                                                                  50% WARN
+██████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+in 0/s   out 5 MB/s   pressure 3.4%
+WARN: swap above 50%
+/dev/dm-1 (partition) 4.0 GB of 8.0 GB
+────────────────────────────────────────────────────────────────────────────────────────────────────
+session peak 4.6 GB 10:02   24h 4.6 GB 10:02   7d 5.5 GB Mon 03:10
+Swap used, last 24 hours                                                        peak 4.6 GB at 10:02
+  8G│                                                                                               
+    │                                                                                               
+5.3G│⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⡠⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⡠
+    │                                                                                               
+2.7G│                                                                                               
+    │                                                                                               
+   0└───────────────────────────────────────────────────────────────────────────────────────────────
+    10:04   12:06   14:07   16:08   18:10   20:11   22:12   00:13   02:15   04:16   06:17   08:18   
+────────────────────────────────────────────────────────────────────────────────────────────────────
+by process · sorted by swap · change over 1 min
+PROCESS                                                 PID USER            SWAP    CHANGE       RAM
+java                                                   2211 app           1.9 GB   -240 MB    3.2 GB
+postgres                                                981 postgres      800 MB         0    1.1 GB
+postgres                                                982 postgres      100 MB         0    200 MB
+systemd-journal                                         412 root           18 MB         0     59 MB
+nginx                                                  3301 nginx          12 MB         0     38 MB
+tmux: server                                           5200 dan             4 MB         0      8 MB
+(sd-pam)                                               5120 dan             2 MB         0      4 MB
+systemd                                                   1 root            1 MB         0     12 MB
+
+
+
+
+
+Shared / unattributed                                                     1.2 GB
+↑↓ select   enter details   s sort   g group   / filter   +- zoom   p peaks   space pause   q quit

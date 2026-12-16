@@ -3,10 +3,10 @@
 A single Go binary that shows how much swap Linux is using, which processes
 hold it, and when it peaked. Targets RHEL 8 and 9. Read-only.
 
-Status: **step 3, graph and session peaks.** The screen, its graph and
-session peak, and `--once` (text or JSON) work. The recorder (24-hour and
-7-day history) and settings are not built yet, so history starts when the
-screen opens. The plan is in
+Status: **step 4, recorder.** The screen, its graph and peaks, `--once`
+(text or JSON) and the background recorder work. With the recorder
+running, the screen shows 24-hour and 7-day peaks and what held swap at
+each. Settings, themes and RPM packages are not built yet. The plan is in
 [docs/swapwatch blueprint.md](docs/swapwatch%20blueprint.md).
 
 ## Use
@@ -17,7 +17,15 @@ swapwatch --once                      # text report, sampled over 2 s
 swapwatch --once --group service      # or: process (default), user
 swapwatch --once --json               # for scripts; "schema": 1
 swapwatch --once --interval 5s        # 100ms to 1m
+swapwatch record                      # the recorder; normally run by systemd
 ```
+
+To keep history while nobody is watching, install the recorder as a
+service: see [contrib/README.md](contrib/README.md). It samples every 10 s,
+keeps 7 days (about 70 MB) in `/var/lib/swapwatch/history.db`, and lets
+members of the `swapwatch` group read it. The screen reads that file
+(`--db` to use another) and shows "recorder on", "recorder off" or
+"recorder stopped" in its title bar.
 
 | Key | On the screen |
 | --- | --- |
@@ -45,9 +53,11 @@ your own processes, and the report says "Partial view".
 | `internal/sampler` | Rates, process changes, grouping, likely cause |
 | `internal/peak` | In-memory history (peak-preserving) and the session peak |
 | `internal/store` | SQLite history (recorder writes, screen reads) |
+| `internal/recorder` | `swapwatch record`: sampling, writing, pruning |
 | `internal/config` | `config.toml` |
 | `internal/ui` | Live screen (Bubble Tea v2, Lip Gloss v2) |
 | `internal/units` | Byte and time formatting shared by the screen and `--once` |
+| `contrib` | systemd unit, sysusers file, install notes |
 | `testdata/fixtures` | Fake root filesystems: `rhel8`, `rhel9`, `noswap`, `zram`, `hidepid` |
 
 ## Develop

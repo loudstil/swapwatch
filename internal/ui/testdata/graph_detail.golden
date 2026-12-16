@@ -27,7 +27,7 @@ Swap of java, last 5 min                                                        
     │                                                                                               
    0└───────────────────────────────────────────────────────────────────────────────────────────────
     09:59   10:00       10:01               10:02               10:03               10:04           
-No data before 10:00: the recorder is not running.
+No data before 10:00: process history starts with this screen.
 
 Swap is VmSwap, which leaves out shared memory. "With shared memory" and
 "Proportional swap" come from smaps_rollup; the latter splits shared pages.

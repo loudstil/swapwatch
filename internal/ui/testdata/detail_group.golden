@@ -26,7 +26,7 @@ Swap of postgresql.service, last 5 min                                          
     │                                                                                               
    0└───────────────────────────────────────────────────────────────────────────────────────────────
     09:56               09:57               09:58               09:59           10:00          10:01
-No data before 10:00: the recorder is not running.
+No data before 10:00: process history starts with this screen.
 
 
 esc back   +- zoom   space pause   q quit

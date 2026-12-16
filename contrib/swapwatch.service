@@ -1,0 +1,58 @@
+# swapwatch recorder: samples swap every 10 s and keeps 7 days of history in
+# /var/lib/swapwatch/history.db, so the screen can show peaks from when
+# nobody was watching.
+#
+# Install: see contrib/README.md.
+
+[Unit]
+Description=swapwatch swap history recorder
+Documentation=https://github.com/loudstil/swapwatch
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/swapwatch record --db /var/lib/swapwatch/history.db
+Restart=on-failure
+RestartSec=10s
+
+# Root, so processes hidden by hidepid are still recorded. The group makes
+# the history readable by members of swapwatch, and nobody else.
+User=root
+Group=swapwatch
+UMask=0027
+StateDirectory=swapwatch
+StateDirectoryMode=0750
+
+# The recorder must not itself be swapped out, and must stay light on a
+# machine that is already short of memory.
+MemorySwapMax=0
+MemoryMax=64M
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=10%
+
+# Read-only everywhere except its own state directory.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+
+[Install]
+WantedBy=multi-user.target

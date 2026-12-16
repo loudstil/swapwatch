@@ -3,11 +3,45 @@ package ui
 import (
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/loudstil/swapwatch/internal/peak"
 	"github.com/loudstil/swapwatch/internal/sampler"
 	"github.com/loudstil/swapwatch/internal/units"
 )
+
+// peakItem is one line of the peak list: the session peak, or the highest
+// recorded sample of a day.
+type peakItem struct {
+	label       string
+	t           time.Time
+	used, total uint64
+	session     bool
+	id          int64 // the recorded sample, when not the session
+}
+
+// peakList is the session peak, then one recorded peak per day, newest
+// first.
+func (m Model) peakList() []peakItem {
+	var out []peakItem
+	now := time.Time{}
+	if len(m.history) > 0 {
+		now = m.now()
+	}
+	if p := m.session.Peak; p != nil {
+		out = append(out, peakItem{label: "This session, " + units.Clock(p.Time, now), t: p.Time, used: p.Used, total: p.Total, session: true})
+	}
+	if m.hist.on() {
+		for _, r := range m.hist.daily {
+			label := units.Clock(r.Time, now)
+			if len(label) == 5 { // today
+				label = "Today, " + label
+			}
+			out = append(out, peakItem{label: label, t: r.Time, used: r.Used, total: r.Total, id: r.ID})
+		}
+	}
+	return out
+}
 
 // peaksBody lists the peaks; opening one shows who held swap then.
 func (m Model) peaksBody() []string {
@@ -21,17 +55,29 @@ func (m Model) peaksBody() []string {
 		lines = append(lines, "No peak yet.")
 	}
 	for i, p := range list {
-		pct := float64(p.Used) / float64(max(1, p.Total)) * 100
+		pct := float64(p.used) / float64(max(1, p.total)) * 100
 		status := statusFor(pct, m.cfg.Options)
-		line := fmt.Sprintf("%-28s %9s %5.0f%%  %s", "This session, "+units.Clock(p.Time, m.now()), units.Size(p.Used), pct, status)
+		line := fmt.Sprintf("%-28s %9s %5.0f%%  %s", p.label, units.Size(p.used), pct, status)
 		if i == m.peakSel {
 			lines = append(lines, stSel.Render(line))
 		} else {
 			lines = append(lines, line[:len(line)-len(status)]+statusStyle(status).Render(status))
 		}
 	}
-	return append(lines, "",
-		stWarn.Render("Only this session is available: 24-hour and 7-day peaks need the recorder, which is not running."))
+	lines = append(lines, "")
+	switch {
+	case m.hist.on():
+		i := m.hist.info
+		lines = append(lines, stDim.Render(fmt.Sprintf("Daily peaks from the recorder, sampled every %s since %s.",
+			i.Interval, units.Clock(i.First, m.now()))))
+	case m.hist.status == histDenied:
+		lines = append(lines, stWarn.Render("The recorder's history exists but you may not read it. Join the swapwatch group or use sudo."))
+	default:
+		lines = append(lines,
+			stWarn.Render("Only this session is available: 24-hour and 7-day peaks need the recorder, which is not running."),
+			stDim.Render("Start it: sudo systemctl enable --now swapwatch"))
+	}
+	return lines
 }
 
 // statusFor is the fill-level status of a peak. Rates are not kept for a
@@ -53,7 +99,16 @@ func (m Model) peakBody() []string {
 	if m.peakSel >= len(list) {
 		return []string{"No peak yet."}
 	}
-	p := list[m.peakSel]
+	p := m.session.Peak
+	if it := list[m.peakSel]; !it.session {
+		switch {
+		case m.hist.peakErr != nil:
+			return []string{stCrit.Render("Could not read this peak: " + m.hist.peakErr.Error())}
+		case m.hist.peak == nil:
+			return []string{"Reading the peak ..."}
+		}
+		p = m.hist.peak
+	}
 	when := p.Time.Format("15:04:05")
 	if c := units.Clock(p.Time, m.now()); len(c) > 5 {
 		when = c

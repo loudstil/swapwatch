@@ -1,0 +1,19 @@
+# swapwatch settings. The recorder reads this file when it starts:
+# after a change, run: systemctl restart swapwatch
+
+[screen]
+refresh = "2s"          # 100ms to 1m
+theme = "dark"          # dark, light or high-contrast
+sort = "swap"           # swap, change or ram
+group = "process"       # process, service or user
+min_swap = "1MB"        # hide smaller processes
+
+[status]
+warn_percent = 50       # swap used, %
+crit_percent = 80
+warn_pressure = 5       # memory pressure, 10 s average, %; CRIT at 3x
+
+[recorder]
+interval = "10s"        # 1s to 10m
+keep_days = 7           # 1 to 90; a week at 10 s is about 70 MB
+top_processes = 20      # swap holders stored per sample

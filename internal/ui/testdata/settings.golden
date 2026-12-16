@@ -1,0 +1,30 @@
+swapwatch   web-01   every 2s
+────────────────────────────────────────────────────────────────────────────────────────────────────
+Settings
+Changes are saved to /home/dan/.config/swapwatch/config.toml
+
+ refresh         < 2s >              how often the screen reads /proc
+ theme           < dark >            colours; status always has a word too
+ sort            < swap >            the list's order at start
+ group           < process >         one row per process, service or user
+ min_swap        < 1MB >             hide processes holding less swap
+ warn_percent    < 50% >             WARN when swap is this full
+ crit_percent    < 80% >             CRIT when swap is this full
+ warn_pressure   < 5% >              WARN at this memory pressure; CRIT at 3 times
+
+Recorder service
+Edit /etc/swapwatch/config.toml, then: sudo systemctl restart swapwatch
+ interval        10s
+ keep_days       7
+ top_processes   20
+
+
+
+
+
+
+
+
+
+
+↑↓ select   ←→ change   esc back   q quit

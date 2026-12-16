@@ -3,10 +3,11 @@
 A single Go binary that shows how much swap Linux is using, which processes
 hold it, and when it peaked. Targets RHEL 8 and 9. Read-only.
 
-Status: **step 4, recorder.** The screen, its graph and peaks, `--once`
-(text or JSON) and the background recorder work. With the recorder
-running, the screen shows 24-hour and 7-day peaks and what held swap at
-each. Settings, themes and RPM packages are not built yet. The plan is in
+Status: **step 5, settings and packaging: every step of the plan is
+built.** The screen with its graph, peaks, settings and themes, `--once`
+(text or JSON), and the background recorder, packaged as RPMs for RHEL 8
+and 9 on amd64 and arm64. Still to do is the blueprint's final test on a
+real RHEL machine. The plan is in
 [docs/swapwatch blueprint.md](docs/swapwatch%20blueprint.md).
 
 ## Use
@@ -20,8 +21,8 @@ swapwatch --once --interval 5s        # 100ms to 1m
 swapwatch record                      # the recorder; normally run by systemd
 ```
 
-To keep history while nobody is watching, install the recorder as a
-service: see [contrib/README.md](contrib/README.md). It samples every 10 s,
+To keep history while nobody is watching, install the RPM and enable the
+recorder: see [contrib/README.md](contrib/README.md). It samples every 10 s,
 keeps 7 days (about 70 MB) in `/var/lib/swapwatch/history.db`, and lets
 members of the `swapwatch` group read it. The screen reads that file
 (`--db` to use another) and shows "recorder on", "recorder off" or
@@ -36,10 +37,36 @@ members of the `swapwatch` group read it. The screen reads that file
 | `p` | Peaks: open one to see who held swap at that moment |
 | `g` | Group by process, service or user |
 | `/` | Filter by name, user or PID; `Esc` clears |
+| `,` | Settings: theme, refresh, starting sort and group, thresholds |
 | `Space` / `q` | Pause / quit |
 
-Processes holding under 1 MB are hidden until the settings screen lets you
-change that.
+## Settings
+
+The screen reads `~/.config/swapwatch/config.toml` (or `--config PATH`).
+The settings screen (`,`) changes it: changes apply at once and are saved.
+Flags such as `--group` and `--interval` win over the file for that run,
+and are not saved. `--once` takes only the `[status]` thresholds from it,
+so scripts get the same report shape everywhere.
+
+```toml
+[screen]
+refresh = "2s"          # 100ms to 1m
+theme = "dark"          # dark, light or high-contrast
+sort = "swap"           # swap, change or ram
+group = "process"       # process, service or user
+min_swap = "1MB"        # hide smaller processes
+
+[status]
+warn_percent = 50       # swap used, %
+crit_percent = 80
+warn_pressure = 5       # memory pressure, 10 s average, %; CRIT at 3x
+```
+
+A misspelt setting or a value out of range stops swapwatch with a message
+naming the file and the setting. The themes differ only in colour: status
+always comes with a word (OK, WARN, CRIT), and `NO_COLOR` is honoured. The
+recorder has its own file, `/etc/swapwatch/config.toml`; see
+[contrib/README.md](contrib/README.md).
 
 Root is not required. Without it, a `/proc` mounted with `hidepid` shows only
 your own processes, and the report says "Partial view".
@@ -57,7 +84,8 @@ your own processes, and the report says "Partial view".
 | `internal/config` | `config.toml` |
 | `internal/ui` | Live screen (Bubble Tea v2, Lip Gloss v2) |
 | `internal/units` | Byte and time formatting shared by the screen and `--once` |
-| `contrib` | systemd unit, sysusers file, install notes |
+| `contrib` | systemd unit, sysusers file, the recorder's `config.toml`, install notes |
+| `packaging` | RPM definition (nfpm) and install scripts |
 | `testdata/fixtures` | Fake root filesystems: `rhel8`, `rhel9`, `noswap`, `zram`, `hidepid` |
 
 ## Develop
@@ -68,7 +96,13 @@ Needs Go 1.26 or newer (Bubble Tea v2 requires it). Development works on macOS; 
 make test     # unit tests and golden files against testdata/fixtures
 make lint     # go vet (+ golangci-lint if installed)
 make linux    # static amd64 and arm64 binaries in dist/, with SHA256SUMS
+make rpm      # RPMs for both, also in dist/
 ```
+
+Package versions come from a `vX.Y.Z` tag on the commit: tag `v0.1.0` to
+build `swapwatch-0.1.0-1`. Untagged builds are `0.1.0~dev.<commit>`, which
+RPM sorts below the release. `contrib/config.toml` is generated: after
+changing the defaults, run `go test ./internal/config -update`.
 
 Fixtures:
 

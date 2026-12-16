@@ -1,0 +1,47 @@
+# RPM for RHEL 8 and 9: built by "make rpm" for amd64 and arm64.
+# PKG_VERSION, PKG_PRERELEASE and GOARCH come from the Makefile.
+name: swapwatch
+arch: ${GOARCH}
+platform: linux
+version: ${PKG_VERSION}
+prerelease: ${PKG_PRERELEASE}
+release: "1"
+section: admin
+maintainer: swapwatch maintainers
+description: |
+  Shows how Linux swap is used, which processes hold it and when it peaked,
+  in a terminal. Includes a recorder service that keeps 7 days of history.
+homepage: https://github.com/loudstil/swapwatch
+
+contents:
+  # make rpm copies dist/swapwatch-linux-ARCH here for each architecture.
+  - src: dist/pkg/swapwatch
+    dst: /usr/bin/swapwatch
+    file_info: {mode: 0755}
+  - src: contrib/swapwatch.service
+    dst: /usr/lib/systemd/system/swapwatch.service
+    file_info: {mode: 0644}
+  - src: contrib/swapwatch.sysusers
+    dst: /usr/lib/sysusers.d/swapwatch.conf
+    file_info: {mode: 0644}
+  # Kept on upgrade if edited: the new default is saved as .rpmnew.
+  - src: contrib/config.toml
+    dst: /etc/swapwatch/config.toml
+    type: config|noreplace
+    file_info: {mode: 0644}
+  - src: README.md
+    dst: /usr/share/doc/swapwatch/README.md
+    file_info: {mode: 0644}
+  - src: contrib/README.md
+    dst: /usr/share/doc/swapwatch/INSTALL.md
+    file_info: {mode: 0644}
+
+scripts:
+  postinstall: packaging/postinstall.sh
+  preremove: packaging/preremove.sh
+  postremove: packaging/postremove.sh
+
+rpm:
+  group: Applications/System
+  summary: Shows Linux swap use, who holds it and when it peaked
+  compression: zstd

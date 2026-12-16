@@ -29,4 +29,4 @@ nginx                                                  3301 nginx          12 MB
 tmux: server                                           5200 dan             4 MB         0      8 MB
 (sd-pam)                                               5120 dan             2 MB         0      4 MB
 Shared / unattributed                                                     1.1 GB
-↑↓ select   enter details   s sort   g group   / filter   +- zoom   p peaks   space pause   q quit
+↑↓ select  enter open  s sort  g group  / filter  +- zoom  p peaks  , settings  space pause  q quit

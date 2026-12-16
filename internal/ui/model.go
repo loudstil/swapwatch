@@ -13,6 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/loudstil/swapwatch/internal/config"
 	"github.com/loudstil/swapwatch/internal/peak"
 	"github.com/loudstil/swapwatch/internal/procfs"
 	"github.com/loudstil/swapwatch/internal/sampler"
@@ -29,7 +30,21 @@ type Config struct {
 	MinSwap uint64
 	// DB is the recorder's history database, opened read-only. Empty
 	// means none.
-	DB  string
+	DB string
+	// Sort and Theme start the screen; empty means swap and dark.
+	Sort, Theme string
+
+	// Saved is the settings file as loaded. The settings screen changes
+	// it and writes it to SettingsFile; with no SettingsFile, changes
+	// last for the session and SettingsNote says why.
+	Saved        config.Config
+	SettingsFile string
+	SettingsNote string
+	// Recorder is the recorder service's settings, shown read-only, or
+	// RecorderErr if they could not be read.
+	Recorder    config.Recorder
+	RecorderErr error
+
 	Now func() time.Time
 }
 
@@ -67,10 +82,11 @@ const zoom24h = 4
 type mode int
 
 const (
-	modeMain   mode = iota
-	modeDetail      // one row: Enter
-	modePeaks       // peak list: p
-	modePeak        // one peak: Enter in the list
+	modeMain     mode = iota
+	modeDetail        // one row: Enter
+	modePeaks         // peak list: p
+	modePeak          // one peak: Enter in the list
+	modeSettings      // ","
 )
 
 // Messages.
@@ -93,6 +109,14 @@ type Model struct {
 	cfg Config
 
 	width, height int
+
+	theme     string
+	saved     config.Config // the settings file, as the settings screen changes it
+	setSel    int           // selection on the settings screen
+	saving    bool          // a save is running
+	saveAgain bool          // settings changed during it
+	saveErr   error
+	savedOnce bool
 
 	history []sampler.Snapshot // oldest first, about changeWindow long
 	tick    sampler.Report     // previous sample vs latest: status and rates
@@ -140,8 +164,24 @@ func New(cfg Config) Model {
 	if g == "" {
 		g = sampler.GroupProcess
 	}
+	sort := cfg.Sort
+	if sort == "" {
+		sort = SortSwap
+	}
+	theme := cfg.Theme
+	if _, ok := themes[theme]; !ok {
+		theme = defaultTheme
+	}
+	setTheme(theme)
+	saved := cfg.Saved
+	if saved == (config.Config{}) {
+		saved = config.Default()
+	}
+	if cfg.Recorder == (config.Recorder{}) {
+		cfg.Recorder = config.Default().Recorder
+	}
 	return Model{
-		cfg: cfg, group: g, sort: SortSwap, width: 100, height: 30,
+		cfg: cfg, group: g, sort: sort, theme: theme, saved: saved, width: 100, height: 30,
 		used:    &peak.Series{},
 		procs:   map[sampler.Key]*peak.Series{},
 		session: &peak.Session{},
@@ -191,6 +231,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.hist.daily = msg.refs
 		m.peakSel = min(m.peakSel, max(0, len(m.peakList())-1))
 		return m, nil
+
+	case savedMsg:
+		return m, m.saveDone(msg)
 
 	case peakLoadedMsg:
 		if msg.id == m.hist.peakID {
@@ -388,6 +431,9 @@ func (m Model) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
+	if m.mode == modeSettings {
+		return m.settingsKey(s)
+	}
 	back := s == "esc" || s == "backspace" || s == "left" || s == "h"
 	switch m.mode {
 	case modeDetail:
@@ -450,6 +496,8 @@ func (m Model) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "p":
 		m.mode, m.peakSel = modePeaks, 0
 		return m, m.loadDaily()
+	case ",":
+		m.mode = modeSettings
 	case "esc":
 		m.filter = ""
 		m.applyView()

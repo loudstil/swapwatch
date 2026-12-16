@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/loudstil/swapwatch/internal/config"
+	"github.com/loudstil/swapwatch/internal/sampler"
 	"github.com/loudstil/swapwatch/internal/store"
 	"github.com/loudstil/swapwatch/internal/ui"
 )
@@ -32,9 +34,137 @@ func fake(t *testing.T, euid int) {
 	geteuid = func() int { return euid }
 	pageSize = func() uint64 { return 4096 }
 	version = "0.1.0"
+	// Settings files in a temp folder, never the machine's own.
+	dir := t.TempDir()
+	oldUser, oldSystem := userConfigPath, systemConfigPath
+	userConfigPath = func() (string, error) { return filepath.Join(dir, "user", "config.toml"), nil }
+	systemConfigPath = filepath.Join(dir, "etc", "config.toml")
 	t.Cleanup(func() {
 		now, sleep, hostname, geteuid, pageSize, version = oldNow, oldSleep, oldHost, oldEUID, oldPage, oldVersion
+		userConfigPath, systemConfigPath = oldUser, oldSystem
 	})
+}
+
+// writeConfig writes a settings file and returns its path.
+func writeConfig(t *testing.T, path, text string) string {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestScreenUsesSettings(t *testing.T) {
+	fake(t, 1000)
+	oldRun, oldTerm := runScreen, isTerminal
+	t.Cleanup(func() { runScreen, isTerminal = oldRun, oldTerm })
+	isTerminal = func(io.Writer) bool { return true }
+	var got ui.Config
+	runScreen = func(c ui.Config) error { got = c; return nil }
+	user, _ := userConfigPath()
+	writeConfig(t, user, "[screen]\nrefresh = \"5s\"\ntheme = \"light\"\nsort = \"ram\"\ngroup = \"user\"\nmin_swap = \"10MB\"\n[status]\nwarn_percent = 30\n")
+	writeConfig(t, systemConfigPath, "[recorder]\ninterval = \"30s\"\n")
+	root := filepath.Join(fixtures, "rhel9")
+
+	var out, errOut bytes.Buffer
+	if code := run([]string{"--root", root}, &out, &errOut); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	if got.Refresh != 5*time.Second || got.Theme != "light" || got.Sort != "ram" || got.Options.Group != "user" ||
+		got.MinSwap != 10<<20 || got.Options.WarnPercent != 30 || got.SettingsFile != user || got.Saved.Screen.Theme != "light" ||
+		got.Recorder.Interval != config.Duration(30*time.Second) || got.RecorderErr != nil {
+		t.Errorf("config: %+v", got)
+	}
+
+	// Flags win, but are not what the settings screen would save.
+	if code := run([]string{"--root", root, "--group", "service", "--interval", "1s"}, &out, &errOut); code != 0 {
+		t.Fatal(errOut.String())
+	}
+	if got.Options.Group != "service" || got.Refresh != time.Second || got.Saved.Screen.Group != "user" {
+		t.Errorf("flags: group %q refresh %v saved %q", got.Options.Group, got.Refresh, got.Saved.Screen.Group)
+	}
+
+	// --config names another file; a broken recorder file is not fatal.
+	other := writeConfig(t, filepath.Join(t.TempDir(), "c.toml"), "[screen]\ntheme = \"high-contrast\"\n")
+	writeConfig(t, systemConfigPath, "[recorder]\nkeep_days = 0\n")
+	if code := run([]string{"--root", root, "--config", other}, &out, &errOut); code != 0 {
+		t.Fatal(errOut.String())
+	}
+	if got.Theme != "high-contrast" || got.SettingsFile != other || got.RecorderErr == nil {
+		t.Errorf("--config: %+v", got)
+	}
+
+	// No home folder: the screen still opens, and says why nothing is saved.
+	userConfigPath = func() (string, error) { return "", errors.New("$HOME is not defined") }
+	if code := run([]string{"--root", root}, &out, &errOut); code != 0 {
+		t.Fatal(errOut.String())
+	}
+	if got.SettingsFile != "" || got.SettingsNote != "$HOME is not defined" {
+		t.Errorf("no home: %q %q", got.SettingsFile, got.SettingsNote)
+	}
+}
+
+func TestBadSettingsFail(t *testing.T) {
+	fake(t, 1000)
+	user, _ := userConfigPath()
+	writeConfig(t, user, "[screen]\ntheme = \"plaid\"\n")
+	var out, errOut bytes.Buffer
+	code := run([]string{"--once", "--root", filepath.Join(fixtures, "rhel9")}, &out, &errOut)
+	if code != 1 || !strings.Contains(errOut.String(), user+`: screen.theme must be dark, light or high-contrast, not "plaid"`) {
+		t.Errorf("exit %d, %q", code, errOut.String())
+	}
+}
+
+func TestOnceUsesOnlyThresholds(t *testing.T) {
+	fake(t, 1000)
+	user, _ := userConfigPath()
+	// rhel9 is 47% full: WARN only with a lower threshold.
+	writeConfig(t, user, "[screen]\ngroup = \"user\"\n[status]\nwarn_percent = 40\n")
+	var out, errOut bytes.Buffer
+	if code := run([]string{"--once", "--json", "--root", filepath.Join(fixtures, "rhel9")}, &out, &errOut); code != 0 {
+		t.Fatal(errOut.String())
+	}
+	var r sampler.Report
+	if err := json.Unmarshal(out.Bytes(), &r); err != nil {
+		t.Fatal(err)
+	}
+	if r.Status != sampler.StatusWarn || r.Group != sampler.GroupProcess {
+		t.Errorf("status %q group %q: want WARN from the file, process from the flag default", r.Status, r.Group)
+	}
+}
+
+func TestRecordUsesSettings(t *testing.T) {
+	fake(t, 1000)
+	now = time.Now
+	old := recordContext
+	t.Cleanup(func() { recordContext = old })
+	recordContext = func() (context.Context, context.CancelFunc) {
+		return context.WithTimeout(context.Background(), 300*time.Millisecond)
+	}
+	writeConfig(t, systemConfigPath, "[recorder]\ninterval = \"1m\"\nkeep_days = 3\ntop_processes = 5\n")
+	db := filepath.Join(t.TempDir(), "h.db")
+	var out, errOut bytes.Buffer
+	if code := run([]string{"record", "--root", filepath.Join(fixtures, "rhel9"), "--db", db}, &out, &errOut); code != 0 {
+		t.Fatal(errOut.String())
+	}
+	if !strings.Contains(errOut.String(), "recording every 1m0s to "+db+", keeping 72h0m0s") {
+		t.Errorf("log: %q", errOut.String())
+	}
+	errOut.Reset()
+	if code := run([]string{"record", "--root", filepath.Join(fixtures, "rhel9"), "--db", db, "--interval", "5s", "--keep", "1h"}, &out, &errOut); code != 0 {
+		t.Fatal(errOut.String())
+	}
+	if !strings.Contains(errOut.String(), "recording every 5s to "+db+", keeping 1h0m0s") {
+		t.Errorf("flags should win: %q", errOut.String())
+	}
+	writeConfig(t, systemConfigPath, "[recorder]\nkeep_days = 500\n")
+	errOut.Reset()
+	if code := run([]string{"record", "--db", db}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "keep_days must be between 1 and 90") {
+		t.Errorf("bad file: exit %d, %q", code, errOut.String())
+	}
 }
 
 func TestArgs(t *testing.T) {

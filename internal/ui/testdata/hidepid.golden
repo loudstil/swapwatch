@@ -19,4 +19,4 @@ tmux: server                                           5200 dan             4 MB
 
 
 Hidden, shared, unattributed                                              4.0 GB
-↑↓ select   enter details   s sort   g group   / filter   +- zoom   p peaks   space pause   q quit
+↑↓ select  enter open  s sort  g group  / filter  +- zoom  p peaks  , settings  space pause  q quit

@@ -17,4 +17,4 @@ postgres                   982    100 MB         0    200 MB
 systemd-journal            412     18 MB         0     59 MB
 nginx                     3301     12 MB         0     38 MB
 Shared / unattributed             1.1 GB
-↑↓ enter s sort g group / filter +- zoom p peaks q quit
+s sort g group / filter +- zoom p peaks , settings q quit

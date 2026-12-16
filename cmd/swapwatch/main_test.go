@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -12,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/loudstil/swapwatch/internal/store"
 	"github.com/loudstil/swapwatch/internal/ui"
 )
 
@@ -160,16 +162,63 @@ func TestScreenStarts(t *testing.T) {
 	runScreen = func(c ui.Config) error { got = c; return nil }
 
 	var out, errOut bytes.Buffer
-	code := run([]string{"--root", filepath.Join(fixtures, "rhel9"), "--group", "service", "--interval", "5s"}, &out, &errOut)
+	code := run([]string{"--root", filepath.Join(fixtures, "rhel9"), "--group", "service", "--interval", "5s", "--db", "/x/h.db"}, &out, &errOut)
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
-	if got.Options.Group != "service" || got.Refresh != 5*time.Second || got.Host != "web-01" || got.Options.Users[1001] != "app" {
+	if got.Options.Group != "service" || got.Refresh != 5*time.Second || got.Host != "web-01" || got.Options.Users[1001] != "app" || got.DB != "/x/h.db" {
 		t.Errorf("config: %+v", got)
 	}
 
 	errOut.Reset()
 	if code := run([]string{"--root", "/nonexistent"}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "Linux only") {
 		t.Errorf("not linux: exit %d, %q", code, errOut.String())
+	}
+}
+
+func TestRecordArgs(t *testing.T) {
+	fake(t, 1000)
+	for _, tt := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--interval", "100ms"}, "--interval must be between 1s and 10m"},
+		{[]string{"--keep", "10m"}, "--keep must be between 1h and 2160h"},
+		{[]string{"--top", "0"}, "--top must be between 1 and 100"},
+		{[]string{"extra"}, "unexpected argument"},
+		{[]string{"--root", "/nonexistent", "--db", filepath.Join(t.TempDir(), "h.db")}, "Linux only"},
+	} {
+		var out, errOut bytes.Buffer
+		if code := run(append([]string{"record"}, tt.args...), &out, &errOut); code != 1 || !strings.Contains(errOut.String(), tt.want) {
+			t.Errorf("%v: exit %d, %q; want %q", tt.args, code, errOut.String(), tt.want)
+		}
+	}
+}
+
+// TestRecordWrites runs the real recorder for a moment against a fixture.
+func TestRecordWrites(t *testing.T) {
+	fake(t, 1000)
+	now = time.Now // the recorder's ticker runs on real time
+	old := recordContext
+	t.Cleanup(func() { recordContext = old })
+	recordContext = func() (context.Context, context.CancelFunc) {
+		return context.WithTimeout(context.Background(), 1500*time.Millisecond)
+	}
+	db := filepath.Join(t.TempDir(), "history.db")
+	var out, errOut bytes.Buffer
+	code := run([]string{"record", "--root", filepath.Join(fixtures, "rhel9"), "--db", db, "--interval", "1s"}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	if !strings.Contains(errOut.String(), "recording every 1s") || !strings.Contains(errOut.String(), "stopped") {
+		t.Errorf("log: %q", errOut.String())
+	}
+	r, err := store.Open(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = r.Close() }()
+	if info, _ := r.Info(); info.First.IsZero() || info.Host != "web-01" {
+		t.Errorf("no sample recorded: %+v", info)
 	}
 }

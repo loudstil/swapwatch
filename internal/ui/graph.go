@@ -9,6 +9,7 @@ import (
 	tslc "github.com/NimbleMarkets/ntcharts/v2/linechart/timeserieslinechart"
 
 	"github.com/loudstil/swapwatch/internal/peak"
+	"github.com/loudstil/swapwatch/internal/store"
 	"github.com/loudstil/swapwatch/internal/units"
 )
 
@@ -41,18 +42,18 @@ func (m Model) layout() layout {
 		avail--
 		l.topLines++
 	}
-	if g := m.graphLines(); m.width >= minGraphWidth && avail-g >= minListRows {
+	if g := m.graphLines(m.dataStart()); m.width >= minGraphWidth && avail-g >= minListRows {
 		l.graph = true
 		l.topLines += g
 	}
 	return l
 }
 
-// graphLines is the height of the graph block: heading, chart, and a note
-// when the span reaches back before the session.
-func (m Model) graphLines() int {
+// graphLines is the height of a graph block: heading, chart, and a note
+// when the span reaches back before start, the earliest data.
+func (m Model) graphLines(start time.Time) int {
 	n := 1 + graphHeight
-	if m.beforeSession() {
+	if from, _ := m.span(); from.Before(start) {
 		n++
 	}
 	return n
@@ -65,13 +66,6 @@ func (m Model) span() (from, to time.Time) {
 	return to.Add(-zooms[m.zoom].span), to
 }
 
-// beforeSession is true when the graph's span starts before the first
-// sample, which only the recorder could fill.
-func (m Model) beforeSession() bool {
-	from, _ := m.span()
-	return from.Before(m.session.Start)
-}
-
 // mainTop is everything above the process list.
 func (m Model) mainTop() []string {
 	l := m.layout()
@@ -82,9 +76,13 @@ func (m Model) mainTop() []string {
 	lines = append(lines, m.rule(), m.peakLine())
 	if l.graph {
 		from, to := m.span()
-		buckets := m.used.Buckets(from, to, m.chartColumns())
-		pk, ok := m.used.Max(from, to)
-		lines = append(lines, m.graphBlock("Swap used", buckets, float64(m.tick.SwapTotal), pk, ok)...)
+		buckets := m.graphBuckets(from, to, m.chartColumns())
+		pk, ok := m.graphPeak(from, to)
+		why := ": the recorder is not running."
+		if m.hist.on() {
+			why = "."
+		}
+		lines = append(lines, m.graphBlock("Swap used", buckets, float64(m.tick.SwapTotal), pk, ok, m.dataStart(), why)...)
 	}
 	return append(lines, m.rule())
 }
@@ -94,20 +92,59 @@ func (m Model) detailTop() []string {
 	return append(m.statusLines(), m.rule())
 }
 
-// peakLine shows the session peak and, until the recorder exists, says
-// that the longer peaks need it.
+// peakLine shows the session peak, and the 24-hour and 7-day peaks from
+// the recorder's history, which include the session's own samples.
 func (m Model) peakLine() string {
 	label := stDim.Render
+	now := m.now()
 	s := label("session peak") + " "
 	if p := m.session.Peak; p != nil {
-		s += units.Size(p.Used) + " " + units.Clock(p.Time, m.now())
+		s += units.Size(p.Used) + " " + units.Clock(p.Time, now)
 	} else {
 		s += "-"
 	}
-	if m.width < 80 {
-		return s + "   " + label("24h, 7d") + " need recorder"
+	if !m.hist.on() {
+		if m.width < 80 {
+			return s + "   " + label("24h, 7d") + " need recorder"
+		}
+		return s + "   " + label("24h") + " needs recorder   " + label("7d") + " needs recorder"
 	}
-	return s + "   " + label("24h") + " needs recorder   " + label("7d") + " needs recorder"
+	show := func(r *store.Ref, since time.Duration) string {
+		used, at := uint64(0), time.Time{}
+		if r != nil {
+			used, at = r.Used, r.Time
+		}
+		if p := m.session.Peak; p != nil && p.Used > used && now.Sub(p.Time) <= since {
+			used, at = p.Used, p.Time
+		}
+		if at.IsZero() {
+			return "-"
+		}
+		return units.Size(used) + " " + units.Clock(at, now)
+	}
+	return s + "   " + label("24h") + " " + show(m.hist.day, 24*time.Hour) +
+		"   " + label("7d") + " " + show(m.hist.week, 7*24*time.Hour)
+}
+
+// recorderState is the title bar's word on the history database.
+func (m Model) recorderState() string {
+	if m.cfg.DB == "" || len(m.history) == 0 {
+		return ""
+	}
+	switch m.hist.status {
+	case histUnknown:
+		return ""
+	case histDenied:
+		return stWarn.Render("history: no access")
+	case histError:
+		return stWarn.Render("history: unreadable")
+	case histNone:
+		return stWarn.Render("recorder off")
+	}
+	if m.recorderRunning() {
+		return stOK.Render("recorder on")
+	}
+	return stWarn.Render("recorder stopped " + units.Clock(m.hist.info.Last, m.now()))
 }
 
 // chartColumns is how many buckets to draw: braille has two dots per cell.
@@ -115,7 +152,7 @@ func (m Model) chartColumns() int { return max(1, (m.width-5)*2) }
 
 // graphBlock is a heading with the span and peak, the chart, and a note
 // when there is no data for part of the span.
-func (m Model) graphBlock(title string, buckets []float64, yMax float64, pk peak.Point, ok bool) []string {
+func (m Model) graphBlock(title string, buckets []float64, yMax float64, pk peak.Point, ok bool, start time.Time, why string) []string {
 	from, to := m.span()
 	right := "no data yet"
 	if ok {
@@ -127,8 +164,8 @@ func (m Model) graphBlock(title string, buckets []float64, yMax float64, pk peak
 		at = pk.T
 	}
 	lines = append(lines, splitLines(m.chart(buckets, from, to, yMax, at))...)
-	if m.beforeSession() {
-		lines = append(lines, stDim.Render("No data before "+units.Clock(m.session.Start, to)+": the recorder is not running."))
+	if from.Before(start) {
+		lines = append(lines, stDim.Render("No data before "+units.Clock(start, to)+why))
 	}
 	return lines
 }

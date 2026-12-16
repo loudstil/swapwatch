@@ -89,6 +89,9 @@ func (m Model) titleBar() []string {
 	if m.paused {
 		state = stWarn.Bold(true).Render("PAUSED")
 	}
+	if r := m.recorderState(); r != "" {
+		state += "   " + r
+	}
 	return []string{
 		stAccent.Bold(true).Render("swapwatch") + "   " + m.cfg.Host + "   " + state,
 		stDim.Render(strings.Repeat("─", max(0, m.width))),

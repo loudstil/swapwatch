@@ -1,0 +1,3 @@
+# The group that may read the recorder's history. Install as
+# /usr/lib/sysusers.d/swapwatch.conf, then run: systemd-sysusers
+g swapwatch -

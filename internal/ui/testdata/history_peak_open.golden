@@ -1,0 +1,30 @@
+swapwatch   web-01   every 2s   recorder on
+────────────────────────────────────────────────────────────────────────────────────────────────────
+Peak 5.5 GB of 8.0 GB (69%) at Mon 03:10
+Likely cause: report-worker (4410), memory +900 MB in the 1 min before
+Sampled every 10s: a spike shorter than that can be missed.
+
+Biggest swap holders
+PROCESS                                                           PID USER            SWAP       RAM
+java                                                             2211 app           3.5 GB    3.2 GB
+postgres                                                          981 postgres      800 MB    1.1 GB
+Shared / unattributed                                                                    0
+
+Biggest growers, RAM + swap in the 1 min before
+report-worker               4410  +900 MB
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+esc back   q quit

@@ -1,0 +1,30 @@
+swapwatch   web-01   every 2s   recorder on
+────────────────────────────────────────────────────────────────────────────────────────────────────
+Peaks
+Open one to see what held swap at that moment.
+
+This session, 10:02             4.6 GB    57%  WARN
+Today, 03:10                    4.5 GB    56%  WARN
+Tue 03:10                       5.0 GB    63%  WARN
+Mon 03:10                       5.5 GB    69%  WARN
+Sun 10:00                       4.0 GB    50%  WARN
+
+Daily peaks from the recorder, sampled every 10s since Sun 10:00.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↑↓ select   enter open   esc back   q quit

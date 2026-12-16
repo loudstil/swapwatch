@@ -135,7 +135,7 @@ func (m Model) detailBody() []string {
 // below the details. A group's graph adds up its members.
 func (m Model) detailGraph(used int) []string {
 	room := m.height - len(m.detailTop()) - used - m.footLines()
-	if m.width < minGraphWidth || room < 1+m.graphLines() {
+	if m.width < minGraphWidth || room < 1+m.graphLines(m.session.Start) {
 		return nil
 	}
 	from, to := m.span()
@@ -162,7 +162,8 @@ func (m Model) detailGraph(used int) []string {
 		}
 	}
 	yMax := 1.25 * pk.V
-	return append([]string{""}, m.graphBlock("Swap of "+m.detail.row.Name, buckets, yMax, pk, ok)...)
+	why := ": process history starts with this screen."
+	return append([]string{""}, m.graphBlock("Swap of "+m.detail.row.Name, buckets, yMax, pk, ok, m.session.Start, why)...)
 }
 
 func joinKeys(set map[string]bool) string {

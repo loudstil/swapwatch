@@ -1,0 +1,16 @@
+swapwatch 0.1.0   host web-01   2026-12-16 10:00:02   sampled over 2 s
+
+OK
+Swap 3.0 GB of 8.0 GB (38%)   in 0/s   out 0/s   pressure n/a
+RAM 12.5 GB of 15.5 GB used
+Device /dev/dm-1 (partition) 3.0 GB of 8.0 GB, priority -2
+
+SERVICE                        PROCS  USER            SWAP    CHANGE       RAM KERNEL SWAP      PEAK
+orders.service                     1  app           1.5 GB         0    3.2 GB      1.5 GB         -
+postgresql.service                 1  postgres      600 MB         0    1.1 GB      600 MB         -
+nginx.service                      1  nginx          12 MB         0     38 MB       12 MB         -
+session-3.scope                    1  dan             4 MB         0      8 MB           -         -
+init.scope                         1  root          900 KB         0     12 MB           -         -
+Shared / unattributed                               919 MB
+
+Note: Memory pressure is not available (the kernel needs psi=1), so status uses the swap-in rate.

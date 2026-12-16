@@ -1,0 +1,16 @@
+swapwatch 0.1.0   host web-01   2026-12-16 10:00:02   sampled over 2 s
+
+WARN: swap above 50%
+Swap 4.0 GB of 8.0 GB (50%)   in 0/s   out 0/s   pressure 3.4%
+RAM 12.5 GB of 15.5 GB used
+Device /dev/dm-1 (partition) 4.0 GB of 8.0 GB, priority -2
+
+SERVICE                        PROCS  USER            SWAP    CHANGE       RAM KERNEL SWAP      PEAK
+orders.service                     1  app           1.9 GB         0    3.2 GB      1.9 GB    2.3 GB
+postgresql.service                 2  postgres      900 MB         0    1.3 GB      900 MB    1.0 GB
+systemd-journald.service           1  root           18 MB         0     59 MB       18 MB     18 MB
+nginx.service                      1  nginx          12 MB         0     38 MB       12 MB     19 MB
+session-3.scope                    1  dan             4 MB         0      8 MB        4 MB      5 MB
+user@1000.service                  1  dan             2 MB         0      4 MB           -         -
+init.scope                         1  root            1 MB         0     12 MB           -         -
+Shared / unattributed                               1.2 GB

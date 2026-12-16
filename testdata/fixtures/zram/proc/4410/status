@@ -1,0 +1,33 @@
+Name:	report-worker
+Umask:	0022
+State:	S (sleeping)
+Tgid:	4410
+Ngid:	0
+Pid:	4410
+PPid:	1
+TracerPid:	0
+Uid:	1001	1001	1001	1001
+Gid:	1001	1001	1001	1001
+FDSize:	64
+Groups:	
+VmPeak:	  952320 kB
+VmSize:	  680960 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	  363520 kB
+VmRSS:	  317440 kB
+RssAnon:	  285696 kB
+RssFile:	   31744 kB
+RssShmem:	       0 kB
+VmData:	  363520 kB
+VmStk:	     132 kB
+VmExe:	     200 kB
+VmLib:	    9000 kB
+VmPTE:	     400 kB
+VmSwap:	   46080 kB
+HugetlbPages:	       0 kB
+Threads:	4
+SigQ:	0/63000
+Cpus_allowed_list:	0-3
+voluntary_ctxt_switches:	1000
+nonvoluntary_ctxt_switches:	10

@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "version": "0.1.0",
+  "host": "web-01",
+  "time": "2026-12-16T10:00:02Z",
+  "interval_seconds": 2,
+  "status": "OK",
+  "swap_total_bytes": 8589930496,
+  "swap_used_bytes": 3221225472,
+  "swap_free_bytes": 5368705024,
+  "swap_cached_bytes": 83886080,
+  "swap_used_percent": 37.50001788140196,
+  "swap_in_bytes_per_second": 0,
+  "swap_out_bytes_per_second": 0,
+  "memory_pressure_percent": null,
+  "ram_total_bytes": 16642998272,
+  "ram_available_bytes": 3221225472,
+  "devices": [
+    {
+      "name": "/dev/dm-1",
+      "type": "partition",
+      "size_bytes": 8589930496,
+      "used_bytes": 3221225472,
+      "priority": -2,
+      "zram": false
+    }
+  ],
+  "cgroup_version": 1,
+  "partial_view": false,
+  "likely_cause": null,
+  "group": "process",
+  "rows": [
+    {
+      "name": "java",
+      "pid": 2211,
+      "user": "app",
+      "processes": 1,
+      "swap_bytes": 1610612736,
+      "swap_change_bytes": 0,
+      "ram_bytes": 3435973632,
+      "ram_change_bytes": 0
+    },
+    {
+      "name": "postgres",
+      "pid": 981,
+      "user": "postgres",
+      "processes": 1,
+      "swap_bytes": 629145600,
+      "swap_change_bytes": 0,
+      "ram_bytes": 1181116416,
+      "ram_change_bytes": 0
+    },
+    {
+      "name": "nginx",
+      "pid": 3301,
+      "user": "nginx",
+      "processes": 1,
+      "swap_bytes": 12582912,
+      "swap_change_bytes": 0,
+      "ram_bytes": 39845888,
+      "ram_change_bytes": 0
+    },
+    {
+      "name": "tmux: server",
+      "pid": 5200,
+      "user": "dan",
+      "processes": 1,
+      "swap_bytes": 4194304,
+      "swap_change_bytes": 0,
+      "ram_bytes": 8388608,
+      "ram_change_bytes": 0
+    },
+    {
+      "name": "systemd",
+      "pid": 1,
+      "user": "root",
+      "processes": 1,
+      "swap_bytes": 921600,
+      "swap_change_bytes": 0,
+      "ram_bytes": 12288000,
+      "ram_change_bytes": 0
+    }
+  ],
+  "attributed_swap_bytes": 2257457152,
+  "unattributed_swap_bytes": 963768320,
+  "notes": [
+    "Memory pressure is not available (the kernel needs psi=1), so status uses the swap-in rate."
+  ]
+}

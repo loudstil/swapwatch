@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "version": "0.1.0",
+  "host": "web-01",
+  "time": "2026-12-16T10:00:02Z",
+  "interval_seconds": 2,
+  "status": "WARN",
+  "status_reason": "swap above 50%",
+  "swap_total_bytes": 8589930496,
+  "swap_used_bytes": 4294967296,
+  "swap_free_bytes": 4294963200,
+  "swap_cached_bytes": 104857600,
+  "swap_used_percent": 50.00002384186928,
+  "swap_in_bytes_per_second": 0,
+  "swap_out_bytes_per_second": 0,
+  "memory_pressure_percent": 3.4,
+  "ram_total_bytes": 16642998272,
+  "ram_available_bytes": 3221225472,
+  "devices": [
+    {
+      "name": "/dev/dm-1",
+      "type": "partition",
+      "size_bytes": 8589930496,
+      "used_bytes": 4294967296,
+      "priority": -2,
+      "zram": false
+    }
+  ],
+  "cgroup_version": 2,
+  "partial_view": false,
+  "likely_cause": null,
+  "group": "service",
+  "rows": [
+    {
+      "name": "orders.service",
+      "user": "app",
+      "processes": 1,
+      "swap_bytes": 2040109056,
+      "swap_change_bytes": 0,
+      "ram_bytes": 3435973632,
+      "ram_change_bytes": 0,
+      "kernel_swap_bytes": 2040109056,
+      "kernel_swap_peak_bytes": 2500000000
+    },
+    {
+      "name": "postgresql.service",
+      "user": "postgres",
+      "processes": 2,
+      "swap_bytes": 943718400,
+      "swap_change_bytes": 0,
+      "ram_bytes": 1390831616,
+      "ram_change_bytes": 0,
+      "kernel_swap_bytes": 943718400,
+      "kernel_swap_peak_bytes": 1100000000
+    },
+    {
+      "name": "systemd-journald.service",
+      "user": "root",
+      "processes": 1,
+      "swap_bytes": 18874368,
+      "swap_change_bytes": 0,
+      "ram_bytes": 61440000,
+      "ram_change_bytes": 0,
+      "kernel_swap_bytes": 18874368,
+      "kernel_swap_peak_bytes": 19000000
+    },
+    {
+      "name": "nginx.service",
+      "user": "nginx",
+      "processes": 1,
+      "swap_bytes": 12582912,
+      "swap_change_bytes": 0,
+      "ram_bytes": 39845888,
+      "ram_change_bytes": 0,
+      "kernel_swap_bytes": 12582912,
+      "kernel_swap_peak_bytes": 20000000
+    },
+    {
+      "name": "session-3.scope",
+      "user": "dan",
+      "processes": 1,
+      "swap_bytes": 4194304,
+      "swap_change_bytes": 0,
+      "ram_bytes": 8388608,
+      "ram_change_bytes": 0,
+      "kernel_swap_bytes": 4194304,
+      "kernel_swap_peak_bytes": 5000000
+    },
+    {
+      "name": "user@1000.service",
+      "user": "dan",
+      "processes": 1,
+      "swap_bytes": 2097152,
+      "swap_change_bytes": 0,
+      "ram_bytes": 4194304,
+      "ram_change_bytes": 0
+    },
+    {
+      "name": "init.scope",
+      "user": "root",
+      "processes": 1,
+      "swap_bytes": 1228800,
+      "swap_change_bytes": 0,
+      "ram_bytes": 12288000,
+      "ram_change_bytes": 0
+    }
+  ],
+  "attributed_swap_bytes": 3022804992,
+  "unattributed_swap_bytes": 1272162304,
+  "notes": []
+}

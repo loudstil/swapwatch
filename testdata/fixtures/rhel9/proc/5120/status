@@ -1,0 +1,33 @@
+Name:	(sd-pam)
+Umask:	0022
+State:	S (sleeping)
+Tgid:	5120
+Ngid:	0
+Pid:	5120
+PPid:	1
+TracerPid:	0
+Uid:	1000	1000	1000	1000
+Gid:	1000	1000	1000	1000
+FDSize:	64
+Groups:	
+VmPeak:	   12288 kB
+VmSize:	   10240 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	    6144 kB
+VmRSS:	    4096 kB
+RssAnon:	    3686 kB
+RssFile:	     409 kB
+RssShmem:	       0 kB
+VmData:	    6144 kB
+VmStk:	     132 kB
+VmExe:	     200 kB
+VmLib:	    9000 kB
+VmPTE:	     400 kB
+VmSwap:	    2048 kB
+HugetlbPages:	       0 kB
+Threads:	4
+SigQ:	0/63000
+Cpus_allowed_list:	0-3
+voluntary_ctxt_switches:	1000
+nonvoluntary_ctxt_switches:	10

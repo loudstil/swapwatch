@@ -1,0 +1,12 @@
+55d4c0000000-7ffd2c3ff000 ---p 00000000 00:00 0                          [rollup]
+Rss:            3355443 kB
+Pss:            3353443 kB
+Shared_Clean:       9000 kB
+Shared_Dirty:          0 kB
+Private_Clean:      1000 kB
+Private_Dirty:  3345443 kB
+Referenced:     3355443 kB
+Anonymous:      3346443 kB
+Swap:           1992294 kB
+SwapPss:        1990000 kB
+Locked:                0 kB

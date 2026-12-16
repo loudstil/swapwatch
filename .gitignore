@@ -1,0 +1,4 @@
+/dist/
+*.tar.gz
+r.json
+.DS_Store

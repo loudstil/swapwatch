@@ -1,14 +1,10 @@
+[![ci](https://github.com/loudstil/swapwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/loudstil/swapwatch/actions/workflows/ci.yml) [![GitHub go.mod Go version of a Go module](https://img.shields.io/github/go-mod/go-version/gomods/athens.svg)](https://github.com/gomods/athens) [![GitHub tag](https://img.shields.io/github/tag/Naereen/StrapDown.js.svg)](https://github.com/loudstil/swapwatch/tags/)
+
+
 # swapwatch
 
 A single Go binary that shows how much swap Linux is using, which processes
 hold it, and when it peaked. Targets RHEL 8 and 9. Read-only.
-
-Status: **step 5, settings and packaging: every step of the plan is
-built.** The screen with its graph, peaks, settings and themes, `--once`
-(text or JSON), and the background recorder, packaged as RPMs for RHEL 8
-and 9 on amd64 and arm64. Still to do is the blueprint's final test on a
-real RHEL machine. The plan is in
-[docs/swapwatch blueprint.md](docs/swapwatch%20blueprint.md).
 
 ## Use
 

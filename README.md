@@ -68,8 +68,42 @@ always comes with a word (OK, WARN, CRIT), and `NO_COLOR` is honoured. The
 recorder has its own file, `/etc/swapwatch/config.toml`; see
 [contrib/README.md](contrib/README.md).
 
-Root is not required. Without it, a `/proc` mounted with `hidepid` shows only
-your own processes, and the report says "Partial view".
+## Without root
+
+Only installing the RPM and running the recorder as a service need root.
+
+**The screen and `--once`** work for any user. Each process's swap is in
+`/proc/PID/status`, which every user can read, so on a normal machine an
+ordinary user sees the same totals, rates, pressure and process list as
+root. Two things are limited:
+
+- **Details of other users' processes.** The detailed swap on the `Enter`
+  screen comes from `smaps_rollup`, which the kernel shows only to the
+  process's owner and root. For other users' processes it says
+  "needs root"; your own processes show in full.
+- **Machines with `hidepid`.** If `/proc` is mounted with `hidepid`, you see
+  only your own processes. swapwatch detects this and says "Partial view",
+  so the gap is never silent.
+
+**No install needed.** The RPM needs root, but the program is one static
+file. Copy `swapwatch-linux-amd64` (or `-arm64`) to, say, `~/bin/swapwatch`,
+make it executable and run it. Settings still go to
+`~/.config/swapwatch/config.toml`.
+
+**History.** If an admin runs the recorder service, you need only to be in
+the `swapwatch` group to read it; without that, the screen works and its
+title bar says "history: no access". If nobody runs it, you can run the
+recorder yourself, writing to a file you own:
+
+```sh
+swapwatch record --db ~/swapwatch/history.db &   # or inside tmux
+swapwatch --db ~/swapwatch/history.db            # the screen, reading it
+```
+
+It logs that it is not running as root. With `hidepid` it records only your
+own processes. Started from a shell with `&`, it can stop when the session
+ends (an SSH disconnect, for example); tmux or a systemd user service keeps
+it running.
 
 ## Layout
 
